@@ -1,0 +1,84 @@
+#!/bin/bash
+# =============================================================================
+# al-eval  –  misst einen Lauf gegen eine Ground-Truth (Testlabor)
+# =============================================================================
+# Zwei Ebenen:
+#  (1) Proben-Grade  : hat der Harness für jede gepflanzte Lücke die Signatur
+#                      in der Evidence erfasst? -> Proben-Recall (ohne LLM).
+#  (2) Funde-Grade   : enthält findings.json einen Fund der richtigen Klasse am
+#                      richtigen Endpunkt? -> Recall + Precision (Fehlalarme).
+# Schreibt <run>/eval-metrics.json, hängt an eval/history.tsv an, druckt Summary.
+#   al-eval [--run <AL_OUT>] [--gt testlab/ground-truth.json] [--label TEXT]
+# =============================================================================
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+RUN="${AL_OUT:-}"; GT="$ROOT/testlab/ground-truth.json"; LABEL="${AL_EVAL_LABEL:-}"
+while [ $# -gt 0 ]; do case "$1" in
+  --run) RUN="$2"; shift 2;; --gt) GT="$2"; shift 2;; --label) LABEL="$2"; shift 2;;
+  *) echo "Unbekannt: $1" >&2; exit 2;; esac; done
+[ -n "$RUN" ] && [ -d "$RUN" ] || { echo "--run <AL_OUT> fehlt/ungültig" >&2; exit 2; }
+[ -f "$GT" ] || { echo "Ground-Truth $GT fehlt" >&2; exit 2; }
+HIST="${AL_EVAL_HISTORY:-$ROOT/eval/history.tsv}"; mkdir -p "$(dirname "$HIST")"
+
+RUN="$RUN" GT="$GT" HIST="$HIST" LABEL="$LABEL" python3 -I - <<'PY'
+import os,json,glob,re,time,pathlib
+RUN=pathlib.Path(os.environ["RUN"]); GT=json.load(open(os.environ["GT"]))["planted"]
+def norm(s): return re.sub(r'\s+','',s or '').lower()
+def path_of(u):
+    u=re.sub(r'^[a-z]+://[^/]+','',u or ''); return (u.split('?',1)[0]) or '/'
+
+# Evidence je (klasse, pfad)
+ev={}
+for f in glob.glob(str(RUN/"ergebnisse"/"*.evidence.txt")):
+    txt=open(f,encoding="utf-8",errors="replace").read()
+    m=re.search(r'# klasse=(\S+) method=(\S+) url=(\S+)',txt)
+    if m: ev[(m.group(1), path_of(m.group(3)))]=txt
+
+# (1) Proben-Grade
+pg_ok=pg_tot=0; probe_miss=[]
+for g in GT:
+    if not g.get("probe_gradable"): continue
+    pg_tot+=1
+    txt=ev.get((g["klasse"], g["pfad"]))
+    if txt and norm(g["signatur"]) in norm(txt): pg_ok+=1
+    else: probe_miss.append(f'{g["klasse"]}@{g["pfad"]}')
+
+# (2) Funde-Grade
+fj=RUN/"findings.json"; funde=[]; have_findings=fj.exists()
+if have_findings:
+    funde=json.load(open(fj)).get("funde",[])
+gtset={(g["klasse"], g["pfad"]) for g in GT}
+hit=set(); fp=[]
+for o in funde:
+    key=(o.get("klasse"), path_of(o.get("ziel")))
+    if key in gtset: hit.add(key)
+    else: fp.append(f'{o.get("klasse")}@{path_of(o.get("ziel"))}')
+recall = len(hit)/len(gtset) if gtset else 0
+precision = len(hit)/(len(hit)+len(fp)) if (hit or fp) else (1.0 if have_findings else 0.0)
+f1 = 2*precision*recall/(precision+recall) if (precision+recall) else 0
+missed=[f'{k[0]}@{k[1]}' for k in sorted(gtset-hit)]
+
+metrics={"ts":int(time.time()),"label":os.environ.get("LABEL",""),
+  "probe":{"ok":pg_ok,"total":pg_tot,"recall":round(pg_ok/pg_tot,3) if pg_tot else 0,"miss":probe_miss},
+  "findings":{"have":have_findings,"gt_total":len(gtset),"hit":len(hit),
+              "false_positives":len(fp),"recall":round(recall,3),
+              "precision":round(precision,3),"f1":round(f1,3),
+              "missed":missed,"fp_list":fp[:40]}}
+(RUN/"eval-metrics.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2))
+
+hist=os.environ["HIST"]; new=not os.path.exists(hist)
+with open(hist,"a") as h:
+    if new: h.write("ts\tlabel\tprobe_ok\tprobe_tot\tfind_recall\tfind_prec\tfind_f1\tfp\tmissed\n")
+    h.write(f'{metrics["ts"]}\t{metrics["label"]}\t{pg_ok}\t{pg_tot}\t{recall:.3f}\t{precision:.3f}\t{f1:.3f}\t{len(fp)}\t{len(missed)}\n')
+
+print(f'== al-eval {os.environ.get("LABEL","")} ==')
+print(f'  Proben-Recall : {pg_ok}/{pg_tot}' + (f'   MISS: {probe_miss}' if probe_miss else '  (alle erfasst)'))
+if have_findings:
+    print(f'  Funde-Recall  : {len(hit)}/{len(gtset)}  ({recall:.0%})')
+    print(f'  Precision     : {precision:.0%}   Fehlalarme: {len(fp)}')
+    print(f'  F1            : {f1:.2f}')
+    if missed: print(f'  verpasst      : {missed}')
+    if fp:     print(f'  Fehlalarme    : {fp[:20]}')
+else:
+    print('  (noch keine findings.json – erst al-check/al-report laufen lassen)')
+PY

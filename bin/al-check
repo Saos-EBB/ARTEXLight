@@ -37,7 +37,7 @@ Below is the evidence the pipeline captured (raw HTTP requests and responses).
 Judge ONLY this class and output the JSON findings exactly as instructed.
 
 $(cat "$evid")"
-  if al_pi_analyse "$sysf" "$usertext" "$RES/$id.jsonl" "$ans"; then st=check-fertig; else st=check-leer; fi
+  if al_analyse "$sysf" "$usertext" "$RES/$id.jsonl" "$ans"; then st=check-fertig; else st=check-leer; fi
   printf '%s\t%s\n' "$id" "$st" >> "$PROG"
 done
 al_log "check: fertig -> $RES/*.answer.jsonl"

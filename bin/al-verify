@@ -32,7 +32,7 @@ $finding
 
 Original captured evidence:
 $(cat "$evid" 2>/dev/null)"
-    al_pi_analyse "$PROMPTS/verify.txt" "$usertext" "$tmplog" "$tmpans" || true
+    al_analyse "$PROMPTS/verify.txt" "$usertext" "$tmplog" "$tmpans" || true
     # urteil-Zeile(n) mit Quell-Fund anreichern und sammeln
     if [ -s "$tmpans" ]; then
       while IFS= read -r u; do

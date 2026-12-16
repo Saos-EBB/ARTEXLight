@@ -3,41 +3,30 @@
 # al-probe  –  Schritt 2a: HTTP-Proben je Happen (DETERMINISTISCH, kein LLM)
 # =============================================================================
 # Der Harness macht die Requests (scope-geprüft via al_curl), NICHT das Modell.
-# So umgehen wir das "Modell callt keine Tools / rambelt"-Problem komplett und
-# behalten die volle Kontrolle über jeden ausgehenden Request (Scope-Gate).
-# Output: ergebnisse/<id>.evidence.txt  (rohe Request/Response-Belege je Klasse)
+# Je Klasse führt probe_<slug>() aus lib/classes.sh die klassenspezifischen
+# Requests aus. Output: ergebnisse/<id>.evidence.txt (rohe Belege).
 # =============================================================================
 set -euo pipefail
-source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/lib/common.sh"; source "$ROOT/lib/classes.sh"
 
 : "${AL_OUT:?}"; HAPPEN="$AL_OUT/happen"; RES="$AL_OUT/ergebnisse"; mkdir -p "$RES"
 shopt -s nullglob
 chunks=("$HAPPEN"/*.txt)
 [ ${#chunks[@]} -gt 0 ] || al_die "keine Happen – erst al-chunks"
 
-probe_headers() {   # $1=url  -> Evidence für Klasse headers-cors
-  echo "## probe: normal GET"
-  al_curl GET "$1"
-  echo "## probe: CORS mit fremdem Origin"
-  al_curl GET "$1" -H "Origin: https://evil.example"
-}
-
 for chunk in "${chunks[@]}"; do
-  id="$(basename "$chunk" .txt)"
-  evid="$RES/$id.evidence.txt"
-  [ -s "$evid" ] && continue    # wiederaufsetzbar
+  id="$(basename "$chunk" .txt)"; evid="$RES/$id.evidence.txt"
+  [ -s "$evid" ] && continue
   klasse=""; method=""; url=""; params=""
-  # shellcheck disable=SC1090
   while IFS='=' read -r k v; do case "$k" in klasse)klasse=$v;;method)method=$v;;url)url=$v;;params)params=$v;;esac; done < "$chunk"
+  fn="probe_${klasse//-/_}"
   al_log "probe: $id ($klasse) $url"
   {
-    echo "# HAPPEN $id"
-    echo "# klasse=$klasse method=$method url=$url params=$params"
-    echo
-    case "$klasse" in
-      headers) probe_headers "$url" ;;
-      *) echo "### KEINE PROBE für Klasse '$klasse' implementiert (v0.1)";;
-    esac
+    echo "# HAPPEN $id"; echo "# klasse=$klasse method=$method url=$url params=$params"; echo
+    if declare -F "$fn" >/dev/null 2>&1; then
+      "$fn" "$url" "$method" "$params" || echo "### PROBE-FEHLER (rc=$?) – evtl. Teilbelege oben"
+    else echo "### KEINE PROBE für Klasse '$klasse' (probe_${klasse//-/_} fehlt in lib/classes.sh)"; fi
   } > "$evid"
 done
 al_log "probe: Belege -> $RES/*.evidence.txt"

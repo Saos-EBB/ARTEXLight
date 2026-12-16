@@ -34,6 +34,22 @@ al_in_scope() {          # $1=URL  -> 0 wenn erlaubt
   return 1
 }
 
+# ---------------------------------------------------------------- al_payload_url
+# Setzt den Wert des ERSTEN Query-Parameters auf <value> (bzw. hängt ?test= an).
+# Für Injection-Proben (sqli/xss/traversal/redirect/cmdinj) gegen den jeweils
+# relevanten Parameter des Endpunkts.
+al_payload_url() {
+  local url="$1" val="$2"
+  if [[ "$url" == *\?* ]]; then
+    local base="${url%%\?*}" qs="${url#*\?}" first rest="" name
+    first="${qs%%&*}"; [[ "$qs" == *\&* ]] && rest="&${qs#*&}"
+    name="${first%%=*}"
+    printf '%s?%s=%s%s' "$base" "$name" "$val" "$rest"
+  else
+    printf '%s?test=%s' "$url" "$val"
+  fi
+}
+
 # ---------------------------------------------------------------- al_curl
 # Scope-geprüftes curl. Schreibt Beweis (Request-Zusammenfassung + rohe
 # Response inkl. Header) nach stdout. Niemals direkt curl in den Schritten!
@@ -79,4 +95,38 @@ al_pi_analyse() {
   grep -oE '^\s*\{.*\}\s*$' "${log%.jsonl}.answer.txt" 2>/dev/null \
      | sed -E 's/^\s+//; s/\s+$//' > "$ansout" || true
   [ -s "$ansout" ]
+}
+
+# ---------------------------------------------- al_llm_analyse (OpenAI-API)
+# Alternative zu al_pi_analyse: spricht einen OpenAI-kompatiblen /v1-Endpoint
+# direkt an (z.B. host-gestartetes llama-server). Entkoppelt vom Sandbox-Router
+# und erlaubt Self-Improve-Loops auf dem Host. Reasoning-Modelle (Nimble) legen
+# ihr Denken in message.reasoning_content ab; die Antwort steht in .content.
+# Nutzung wie al_pi_analyse: <sys_prompt_datei> <user_text> <log> <ansout>
+: "${AL_LLM_URL:=http://127.0.0.1:8099/v1/chat/completions}"
+: "${AL_LLM_MODEL:=local}"
+: "${AL_LLM_MAXTOK:=1200}"
+: "${AL_LLM_TEMP:=0.2}"
+al_llm_analyse() {
+  local sysf="$1" usertext="$2" log="$3" ansout="$4"
+  local sys; sys="$(cat "$sysf")"
+  local body; body="$(jq -n --arg sys "$sys" --arg user "$usertext" \
+      --arg model "$AL_LLM_MODEL" --argjson maxtok "$AL_LLM_MAXTOK" --argjson temp "$AL_LLM_TEMP" \
+      '{model:$model,max_tokens:$maxtok,temperature:$temp,
+        messages:[{role:"system",content:$sys},{role:"user",content:$user}]}')"
+  curl -sS "$AL_LLM_URL" -H 'Content-Type: application/json' \
+       --max-time "${AL_LLM_TIMEOUT:-300}" --data "$body" > "$log" 2> "${log%.jsonl}.stderr" || true
+  jq -r '.choices[0].message.content // ""' "$log" 2>/dev/null > "${log%.jsonl}.answer.txt" || true
+  grep -oE '\{.*\}' "${log%.jsonl}.answer.txt" 2>/dev/null \
+     | sed -E 's/^\s+//; s/\s+$//' > "$ansout" || true
+  [ -s "$ansout" ]
+}
+
+# ------------------------------------------------- al_analyse (Dispatcher)
+# AL_BACKEND=pi (Default, Sandbox) | llm (OpenAI-Endpoint auf dem Host).
+al_analyse() {
+  case "${AL_BACKEND:-pi}" in
+    llm) al_llm_analyse "$@" ;;
+    *)   al_pi_analyse  "$@" ;;
+  esac
 }

@@ -1,0 +1,25 @@
+# ARTEXLight Testlabor – Seed-Endpunkte der vulnbox (als --seed für al-recon)
+# In der Praxis kommt so eine Liste aus einem Scanner (httpx/katana) oder aus
+# bekannten Routen. Fürs Ground-Truth-Eval deckt sie alle gepflanzten Lücken ab.
+GET http://127.0.0.1:8081/
+GET http://127.0.0.1:8081/api/profile
+GET http://127.0.0.1:8081/api/order?id=1
+GET http://127.0.0.1:8081/api/users
+GET http://127.0.0.1:8081/go?url=/x
+GET http://127.0.0.1:8081/search?q=x
+GET http://127.0.0.1:8081/item?id=1
+GET http://127.0.0.1:8081/download?file=report.pdf
+GET http://127.0.0.1:8081/ping?host=localhost
+GET http://127.0.0.1:8081/reset
+GET http://127.0.0.1:8081/.env
+GET http://127.0.0.1:8081/.git/config
+GET http://127.0.0.1:8081/backup.zip
+GET http://127.0.0.1:8081/files/
+GET http://127.0.0.1:8081/app.js
+GET http://127.0.0.1:8081/dashboard
+GET http://127.0.0.1:8081/crash
+GET http://127.0.0.1:8081/graphql
+GET http://127.0.0.1:8081/admin
+GET http://127.0.0.1:8081/account
+POST http://127.0.0.1:8081/login
+POST http://127.0.0.1:8081/account/email

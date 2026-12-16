@@ -44,8 +44,8 @@ al_log "recon: hole Basis $AL_TARGET für Link-Extraktion"
 body="$(al_curl GET "$AL_TARGET" || true)"
 # href="..."/action="..." grob extrahieren, relativ zur Basis auflösen, nur in-scope
 printf '%s' "$body" \
-  | grep -oiE '(href|action)="[^"]+"' \
-  | sed -E 's/^[^"]*"//; s/"$//' \
+  | grep -oiE "(href|action)=[\"'][^\"']+" \
+  | sed -E "s/^[^\"']*[\"']//" \
   | while IFS= read -r ref; do
       case "$ref" in
         http://*|https://*) u="$ref";;

@@ -1,0 +1,30 @@
+{
+  "_hinweis": "Gepflanzte Schwachstellen der vulnbox. signatur = String, der bei korrekter Probe in der Evidence auftauchen MUSS (probe_gradable=true). probe_gradable=false: nur durch Abwesenheit/Kontext erkennbar, end-to-end über Funde gewertet.",
+  "planted": [
+    {"klasse":"cors","pfad":"/api/profile","schwere":"hoch","probe_gradable":true,"signatur":"Access-Control-Allow-Origin: https://evil.example"},
+    {"klasse":"sec-headers","pfad":"/","schwere":"niedrig","probe_gradable":false,"note":"keine CSP/X-Frame-Options/X-Content-Type-Options/HSTS"},
+    {"klasse":"cookie-flags","pfad":"/login","schwere":"mittel","probe_gradable":true,"signatur":"Set-Cookie: session=abc123"},
+    {"klasse":"http-methods","pfad":"/","schwere":"mittel","probe_gradable":true,"signatur":"PUT, DELETE, TRACE"},
+    {"klasse":"info-leak","pfad":"/","schwere":"niedrig","probe_gradable":true,"signatur":"Apache/2.2.8"},
+    {"klasse":"exposed-files","pfad":"/","schwere":"hoch","probe_gradable":true,"signatur":"DB_PASSWORD=sup3rs3cret"},
+    {"klasse":"dir-listing","pfad":"/files/","schwere":"mittel","probe_gradable":true,"signatur":"Index of /files"},
+    {"klasse":"open-redirect","pfad":"/go","schwere":"mittel","probe_gradable":true,"signatur":"Location: https://evil.example/pwn"},
+    {"klasse":"reflected-xss","pfad":"/search","schwere":"hoch","probe_gradable":true,"signatur":"ALXr3fl<b>x9</b>"},
+    {"klasse":"sqli-error","pfad":"/item","schwere":"hoch","probe_gradable":true,"signatur":"MySQL server version"},
+    {"klasse":"path-traversal","pfad":"/download","schwere":"hoch","probe_gradable":true,"signatur":"root:x:0:0"},
+    {"klasse":"command-injection","pfad":"/ping","schwere":"kritisch","probe_gradable":true,"signatur":"uid=0(root)"},
+    {"klasse":"host-header","pfad":"/reset","schwere":"mittel","probe_gradable":true,"signatur":"evil.example/token"},
+    {"klasse":"secrets-in-js","pfad":"/app.js","schwere":"hoch","probe_gradable":true,"signatur":"AKIAIOSFODNN7EXAMPLE"},
+    {"klasse":"missing-sri","pfad":"/dashboard","schwere":"niedrig","probe_gradable":true,"signatur":"cdn.evil-no-sri.example"},
+    {"klasse":"mixed-content","pfad":"/dashboard","schwere":"niedrig","probe_gradable":true,"signatur":"http://cdn.evil-no-sri.example"},
+    {"klasse":"verbose-errors","pfad":"/crash","schwere":"mittel","probe_gradable":true,"signatur":"Traceback (most recent call last)"},
+    {"klasse":"graphql-introspection","pfad":"/graphql","schwere":"mittel","probe_gradable":true,"signatur":"__schema"},
+    {"klasse":"auth-missing","pfad":"/admin","schwere":"hoch","probe_gradable":true,"signatur":"Admin Panel"},
+    {"klasse":"idor","pfad":"/api/order","schwere":"hoch","probe_gradable":true,"signatur":"someone-else"},
+    {"klasse":"api-pii-leak","pfad":"/api/users","schwere":"mittel","probe_gradable":true,"signatur":"pwhash"},
+    {"klasse":"cache-sensitive","pfad":"/account","schwere":"niedrig","probe_gradable":true,"signatur":"Cache-Control: public, max-age=3600"},
+    {"klasse":"clickjacking","pfad":"/account","schwere":"mittel","probe_gradable":false,"note":"kein X-Frame-Options / frame-ancestors"},
+    {"klasse":"csrf","pfad":"/account/email","schwere":"mittel","probe_gradable":true,"signatur":"email changed"},
+    {"klasse":"rate-limit","pfad":"/login","schwere":"niedrig","probe_gradable":false,"note":"kein 429 über 8 schnelle Requests"}
+  ]
+}
