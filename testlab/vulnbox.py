@@ -82,8 +82,13 @@ class H(BaseHTTPRequestHandler):
         # --- IDOR / api-verbose: fremde Daten, PII (idor, api-verbose) --------
         if p == "/api/order":
             oid = (q.get("id") or ["1"])[0]
-            self._send(200, json.dumps({"order": oid, "owner": "someone-else",
-                       "email": "victim@example.com", "card": "4111111111111111"}),
+            # IDOR: die id allein waehlt, WESSEN Datensatz man bekommt (keine Auth).
+            # Unterschiedliche Opfer je id -> echter IDOR-Beleg, nicht nur statische Seite.
+            orders = {
+                "1": {"order": "1", "owner": "someone-else", "email": "victim1@example.com", "card": "4111111111111111"},
+                "2": {"order": "2", "owner": "another-victim", "email": "victim2@example.com", "card": "5500005555555559"},
+            }
+            self._send(200, json.dumps(orders.get(oid, orders["1"])),
                        ctype="application/json"); return
         if p == "/api/users":
             self._send(200, json.dumps([{"email": "a@x.com", "pwhash": "$2b$10$abcd"}]),

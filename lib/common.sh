@@ -20,12 +20,16 @@ import sys,json
 inf,out=sys.argv[1],sys.argv[2]
 txt=open(inf,encoding="utf-8",errors="replace").read()
 def tryparse(s):
-    cands=[s, s.rstrip(","), s+"}", s.rstrip(",")+"}", s+'"}', s+"}}"]
-    ob,cb=s.count("{"),s.count("}")
-    if ob>cb: cands.append(s+("}"*(ob-cb)))
-    for c in cands:
-        try: return json.loads(c)
-        except Exception: pass
+    variants=[s]
+    if s.rstrip().endswith(")"):        # Modell schliesst Objekt manchmal mit ) statt }
+        variants.append(s.rstrip()[:-1]+"}")
+    for v in variants:
+        cands=[v, v.rstrip(","), v+"}", v.rstrip(",")+"}", v+'"}', v+"}}"]
+        ob,cb=v.count("{"),v.count("}")
+        if ob>cb: cands.append(v+("}"*(ob-cb)))
+        for c in cands:
+            try: return json.loads(c)
+            except Exception: pass
     return None
 seen=set()
 with open(out,"w") as f:
