@@ -1,0 +1,45 @@
+#!/bin/bash
+# =============================================================================
+# al-verify  –  Schritt 3: Gegen-Check (EIN LLM-Aufruf je VERDÄCHTIGEM Fund)
+# =============================================================================
+# Nur Funde mit "verdacht":true werden adversarisch bestätigt/widerlegt (eigener
+# kleiner Schritt statt Prosa-Pflicht im großen Prompt). Nutzt dieselben Belege.
+# Output: ergebnisse/<id>.verified.jsonl  (je Fund eine urteil-Zeile)
+# Übersprungen bei AL_NOVERIFY=1.
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+
+: "${AL_OUT:?}"; RES="$AL_OUT/ergebnisse"; PROMPTS="$AL_ROOT/prompts"
+[ "${AL_NOVERIFY:-0}" = 1 ] && { al_log "verify: übersprungen (AL_NOVERIFY=1)"; exit 0; }
+shopt -s nullglob
+answers=("$RES"/*.answer.jsonl)
+[ ${#answers[@]} -gt 0 ] || { al_log "verify: keine Funde-Dateien"; exit 0; }
+
+for af in "${answers[@]}"; do
+  id="$(basename "$af" .answer.jsonl)"
+  vf="$RES/$id.verified.jsonl"; evid="$RES/$id.evidence.txt"
+  [ -s "$vf" ] && continue
+  : > "$vf"; i=0
+  while IFS= read -r finding; do
+    [ -z "$finding" ] && continue
+    printf '%s' "$finding" | grep -q '"verdacht"[[:space:]]*:[[:space:]]*true' || continue
+    i=$((i+1))
+    tmplog="$RES/$id.verify$i.jsonl"; tmpans="$RES/$id.verify$i.ans.jsonl"
+    al_log "verify: $id #$i"
+    usertext="Finding to verify (JSON):
+$finding
+
+Original captured evidence:
+$(cat "$evid" 2>/dev/null)"
+    al_pi_analyse "$PROMPTS/verify.txt" "$usertext" "$tmplog" "$tmpans" || true
+    # urteil-Zeile(n) mit Quell-Fund anreichern und sammeln
+    if [ -s "$tmpans" ]; then
+      while IFS= read -r u; do
+        [ -z "$u" ] && continue
+        printf '%s\n' "$u"
+      done < "$tmpans" >> "$vf"
+    fi
+  done < "$af"
+done
+al_log "verify: fertig -> $RES/*.verified.jsonl"

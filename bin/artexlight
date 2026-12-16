@@ -1,0 +1,61 @@
+#!/bin/bash
+# =============================================================================
+# artexlight  –  schlanke, datei-verkettete Pentest-Pipeline (abgespeckte ARTEX)
+# =============================================================================
+# Kette:  recon -> chunks -> probe -> check(LLM) -> verify(LLM) -> report
+# Jede Stufe ist auch einzeln aufrufbar (bin/al-*), liest/schreibt Dateien im
+# $OUT-Verzeichnis, wiederaufsetzbar (fortschritt.tsv). Gedacht für die
+# abgeschottete Sandbox gegen eine KOPIE der eigenen App im internen Netz.
+#
+# Aufruf:
+#   artexlight --target http://ziel:3000 --scope scope/allowlist \
+#              [--classes "headers"] [--seed endpoints.txt] \
+#              [--out /work/al/<lauf>] [--max-chunks N] [--no-verify]
+#
+# SICHERHEIT: --scope ist PFLICHT. Jeder Request wird gegen die Allowlist
+# geprüft (lib/common.sh: al_in_scope). Nie gegen ein Ziel laufen, das nicht
+# ausdrücklich in der Allowlist steht.
+# =============================================================================
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export AL_ROOT="$ROOT"
+
+TARGET=""; SCOPE=""; CLASSES="headers"; SEED=""; OUT=""; MAXCHUNKS=0; NOVERIFY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target)     TARGET="$2"; shift 2;;
+    --scope)      SCOPE="$2"; shift 2;;
+    --classes)    CLASSES="$2"; shift 2;;
+    --seed)       SEED="$2"; shift 2;;
+    --out)        OUT="$2"; shift 2;;
+    --max-chunks) MAXCHUNKS="$2"; shift 2;;
+    --no-verify)  NOVERIFY=1; shift;;
+    -h|--help)    sed -n '2,25p' "$0"; exit 0;;
+    *) echo "Unbekannt: $1" >&2; exit 2;;
+  esac
+done
+[ -n "$TARGET" ] || { echo "--target fehlt" >&2; exit 2; }
+[ -n "$SCOPE" ] && [ -f "$SCOPE" ] || { echo "--scope <allowlist-datei> fehlt/ungültig (Pflicht!)" >&2; exit 2; }
+
+TS="$(date +%Y%m%d-%H%M%S)"
+OUT="${OUT:-/work/al/$TS}"; mkdir -p "$OUT"
+
+export AL_OUT="$OUT" AL_TARGET="$TARGET" AL_SCOPE="$(cd "$(dirname "$SCOPE")" && pwd)/$(basename "$SCOPE")"
+export AL_CLASSES="$CLASSES" AL_SEED="$SEED" AL_MAXCHUNKS="$MAXCHUNKS" AL_NOVERIFY="$NOVERIFY"
+
+echo "== ARTEXLight =="
+echo "Ziel:    $TARGET"
+echo "Scope:   $AL_SCOPE"
+echo "Klassen: $CLASSES"
+echo "Out:     $OUT"
+echo
+
+"$ROOT/bin/al-recon"
+"$ROOT/bin/al-chunks"
+"$ROOT/bin/al-probe"
+"$ROOT/bin/al-check"
+"$ROOT/bin/al-verify"
+"$ROOT/bin/al-report"
+
+echo
+echo "Fertig. Report: $OUT/report.md   |   findings.json: $OUT/findings.json"

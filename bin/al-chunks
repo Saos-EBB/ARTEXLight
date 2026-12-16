@@ -1,0 +1,40 @@
+#!/bin/bash
+# =============================================================================
+# al-chunks  –  Schritt 1: Happen bilden (kein LLM, reines Skript)
+# =============================================================================
+# 1 Happen = 1 Endpunkt x 1 Vuln-Klasse. Analog Mode-2s happen_bilden().
+# Klassen aus AL_CLASSES (Default "headers"). Pro Klasse entscheidet gilt_fuer(),
+# ob der Endpunkt für diese Klasse überhaupt ein Kandidat ist (Indikatoren).
+# Output: happen/<klasse>__<hash>.txt  mit key=value (klasse,method,url,params)
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+
+: "${AL_OUT:?}"; RECON="$AL_OUT/recon"; HAPPEN="$AL_OUT/happen"; mkdir -p "$HAPPEN"
+TSV="$RECON/endpoints.tsv"; [ -s "$TSV" ] || al_die "keine Endpunkte ($TSV) – erst al-recon"
+CLASSES="${AL_CLASSES:-headers}"
+
+# Indikator je Klasse: trifft dieser Endpunkt für diese Klasse zu?
+gilt_fuer() {  # $1=klasse $2=method $3=url $4=params
+  case "$1" in
+    headers) return 0 ;;                        # Header/CORS: jeder HTTP-Endpunkt
+    idor)    [ -n "$4" ] && printf '%s' "$4" | grep -qiE 'id|user|account|order|nr|uuid' ;;
+    injection) [ -n "$4" ] ;;                   # nur Endpunkte mit Query-Parametern
+    *)       return 1 ;;                         # unbekannte Klasse -> kein Happen
+  esac
+}
+
+n=0
+while IFS=$'\t' read -r method url params; do
+  [ -z "$url" ] && continue
+  for kl in $CLASSES; do
+    if gilt_fuer "$kl" "$method" "$url" "$params"; then
+      hash="$(printf '%s %s' "$method" "$url" | sha1sum | cut -c1-12)"
+      f="$HAPPEN/${kl}__${hash}.txt"
+      { echo "klasse=$kl"; echo "method=$method"; echo "url=$url"; echo "params=$params"; } > "$f"
+      n=$((n+1))
+    fi
+  done
+done < "$TSV"
+al_log "chunks: $n Happen gebildet ($CLASSES) -> $HAPPEN"
+[ "$n" -gt 0 ] || al_die "0 Happen – Klassen/Indikatoren prüfen"

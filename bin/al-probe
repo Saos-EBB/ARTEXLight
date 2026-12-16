@@ -1,0 +1,43 @@
+#!/bin/bash
+# =============================================================================
+# al-probe  –  Schritt 2a: HTTP-Proben je Happen (DETERMINISTISCH, kein LLM)
+# =============================================================================
+# Der Harness macht die Requests (scope-geprüft via al_curl), NICHT das Modell.
+# So umgehen wir das "Modell callt keine Tools / rambelt"-Problem komplett und
+# behalten die volle Kontrolle über jeden ausgehenden Request (Scope-Gate).
+# Output: ergebnisse/<id>.evidence.txt  (rohe Request/Response-Belege je Klasse)
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+
+: "${AL_OUT:?}"; HAPPEN="$AL_OUT/happen"; RES="$AL_OUT/ergebnisse"; mkdir -p "$RES"
+shopt -s nullglob
+chunks=("$HAPPEN"/*.txt)
+[ ${#chunks[@]} -gt 0 ] || al_die "keine Happen – erst al-chunks"
+
+probe_headers() {   # $1=url  -> Evidence für Klasse headers-cors
+  echo "## probe: normal GET"
+  al_curl GET "$1"
+  echo "## probe: CORS mit fremdem Origin"
+  al_curl GET "$1" -H "Origin: https://evil.example"
+}
+
+for chunk in "${chunks[@]}"; do
+  id="$(basename "$chunk" .txt)"
+  evid="$RES/$id.evidence.txt"
+  [ -s "$evid" ] && continue    # wiederaufsetzbar
+  klasse=""; method=""; url=""; params=""
+  # shellcheck disable=SC1090
+  while IFS='=' read -r k v; do case "$k" in klasse)klasse=$v;;method)method=$v;;url)url=$v;;params)params=$v;;esac; done < "$chunk"
+  al_log "probe: $id ($klasse) $url"
+  {
+    echo "# HAPPEN $id"
+    echo "# klasse=$klasse method=$method url=$url params=$params"
+    echo
+    case "$klasse" in
+      headers) probe_headers "$url" ;;
+      *) echo "### KEINE PROBE für Klasse '$klasse' implementiert (v0.1)";;
+    esac
+  } > "$evid"
+done
+al_log "probe: Belege -> $RES/*.evidence.txt"

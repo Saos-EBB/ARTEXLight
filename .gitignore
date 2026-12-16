@@ -1,0 +1,17 @@
+# Lauf-Artefakte (werden zur Laufzeit erzeugt, gehören nicht ins Repo)
+/work/
+out/
+*.evidence.txt
+*.answer.jsonl
+*.verified.jsonl
+*.jsonl
+*.stderr
+findings.json
+report.md
+
+# echte Scope-Allowlist (nur das .example kommt ins Repo)
+scope/allowlist
+
+# Python
+__pycache__/
+*.pyc

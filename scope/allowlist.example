@@ -1,0 +1,9 @@
+# ARTEXLight – Scope-Allowlist (SICHERHEITSNETZ)
+# Eine Zeile je erlaubtem Ziel-Host bzw. host:port. '#' = Kommentar.
+# Jeder HTTP-Request der Pipeline wird gegen diese Liste geprüft; was nicht
+# drinsteht, wird NICHT angefragt (Tippfehler-/Scope-Schutz, ersetzt ARTEX' Target-Gate).
+#
+# Beispiel – die Test-App im internen Sandbox-Netz:
+ziel
+ziel:3000
+# 127.0.0.1:3000

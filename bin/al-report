@@ -1,0 +1,96 @@
+#!/bin/bash
+# =============================================================================
+# al-report  –  Schritt 4: Zusammenführen + Gegen-Check + report.md (kein LLM)
+# =============================================================================
+# Wie Mode 2: Python inline. Dedupe, Anti-Halluzination (zitierter Beweis muss
+# wirklich in den gesammelten Belegen stehen), Verify-Urteil anhängen, nach
+# Schwere sortieren, report.md + findings.json schreiben. Keine LLM-Aufrufe.
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+: "${AL_OUT:?}"; RES="$AL_OUT/ergebnisse"
+
+AL_OUT="$AL_OUT" RES="$RES" AL_TARGET="${AL_TARGET:-?}" python3 -I - <<'PY'
+import os, re, json, glob, pathlib
+OUT=pathlib.Path(os.environ["AL_OUT"]); RES=os.environ["RES"]; TARGET=os.environ.get("AL_TARGET","?")
+ORD={"kritisch":0,"hoch":1,"mittel":2,"niedrig":3}
+def norm(s): return re.sub(r"\s+","",(s or "")).lower()
+
+# Verify-Urteile je (ziel,klasse) sammeln
+urteile={}
+for vf in glob.glob(os.path.join(RES,"*.verified.jsonl")):
+    for line in open(vf, encoding="utf-8", errors="replace"):
+        line=line.strip()
+        if not line: continue
+        try: u=json.loads(line)
+        except Exception: continue
+        key=(u.get("ziel"),u.get("klasse"))
+        urteile.setdefault(key,[]).append(u.get("urteil"))
+
+funde=[]; unparsbar=0
+for af in glob.glob(os.path.join(RES,"*.answer.jsonl")):
+    cid=os.path.basename(af)[:-len(".answer.jsonl")]
+    evidf=os.path.join(RES, cid+".evidence.txt")
+    evid=""
+    try: evid=open(evidf, encoding="utf-8", errors="replace").read()
+    except Exception: pass
+    nevid=norm(evid)
+    for line in open(af, encoding="utf-8", errors="replace"):
+        line=line.strip()
+        if not line: continue
+        try: o=json.loads(line)
+        except Exception: unparsbar+=1; continue
+        if o.get("keine_befunde"): continue
+        # Anti-Halluzination: zitierter Beweis muss in den Belegen vorkommen
+        bw=o.get("beweis","")
+        o["verdacht_flag"]="" if (nevid and norm(bw) and norm(bw) in nevid) else "beweis_nicht_in_evidence"
+        # Verify-Urteil
+        key=(o.get("ziel"),o.get("klasse"))
+        us=urteile.get(key,[])
+        if "widerlegt" in us: o["verify"]="widerlegt"
+        elif "bestaetigt" in us: o["verify"]="bestaetigt"
+        else: o["verify"]="ungeprueft"
+        o["_chunk"]=cid
+        funde.append(o)
+
+# Dedupe nach ziel+klasse+kategorie (höhere Schwere gewinnt)
+best={}
+for o in funde:
+    k=(o.get("ziel"),o.get("klasse"),o.get("kategorie"))
+    if k not in best or ORD.get(o.get("schwere"),9)<ORD.get(best[k].get("schwere"),9):
+        best[k]=o
+funde=list(best.values())
+# widerlegte und nicht-belegte nach hinten, sonst nach Schwere
+funde.sort(key=lambda o:(o.get("verify")=="widerlegt", o.get("verdacht_flag")!="",
+                         ORD.get(o.get("schwere"),9), o.get("ziel","")))
+
+(OUT/"findings.json").write_text(json.dumps(
+    {"ziel":TARGET,"funde":funde,"unparsbar":unparsbar,"anzahl":len(funde)},
+    ensure_ascii=False, indent=2))
+
+with open(OUT/"report.md","w",encoding="utf-8") as r:
+    r.write(f"# ARTEXLight – Security report\n\n")
+    r.write(f"Target: `{TARGET}`  \n{len(funde)} findings, {unparsbar} unparsed model lines.\n\n")
+    r.write("> Local Qwen, lean pipeline (recon → chunks → probe → check → verify). "
+            "Findings whose quoted evidence was not found in the captured responses are "
+            "flagged `beweis_nicht_in_evidence`; adversarially refuted ones are flagged `widerlegt`.\n\n")
+    for sev in ("kritisch","hoch","mittel","niedrig"):
+        g=[o for o in funde if o.get("schwere")==sev]
+        if not g: continue
+        r.write(f"## {sev} ({len(g)})\n\n")
+        for o in g:
+            flags=[]
+            if o.get("verify")=="bestaetigt": flags.append("✔ verifiziert")
+            if o.get("verify")=="widerlegt":  flags.append("✘ widerlegt")
+            if o.get("verdacht_flag"):         flags.append("⚠ "+o["verdacht_flag"])
+            fl=("  —  "+", ".join(flags)) if flags else ""
+            r.write(f"- **{o.get('ziel')}** [{o.get('kategorie')}] "
+                    f"(confidence {o.get('confidence')}{fl})\n"
+                    f"  - {o.get('beschreibung','')}\n"
+                    f"  - Attack: {o.get('angriff','')}\n"
+                    f"  - Evidence: `{(o.get('beweis','') or '')[:300]}`\n"
+                    f"  - Fix: {o.get('fix','')}\n")
+        r.write("\n")
+print(f"fertig: {len(funde)} Funde, {unparsbar} unparsbar -> {OUT}/report.md + findings.json")
+PY
+al_log "report: $AL_OUT/report.md (eindeutschen z.B. per uebersetze en-de)"

@@ -1,0 +1,62 @@
+#!/bin/bash
+# =============================================================================
+# al-recon  –  Schritt 0: Endpunkte des Ziels einsammeln (kein LLM)
+# =============================================================================
+# Liefert recon/endpoints.tsv:  METHOD \t URL \t PARAMS(kommagetrennt)
+# Quellen: (a) optionale Seed-Datei (AL_SEED: je Zeile 'URL' oder 'METHOD URL'),
+#          (b) die Basis-URL selbst + ein einfacher 1-Ebenen-Crawl (href/action).
+# Externe Scanner (httpx/katana/nuclei) sind bewusst NICHT Pflicht – wer sie hat,
+# kann ihre Ausgabe als Seed-Datei reinreichen. Alles scope-geprüft via al_curl.
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+
+: "${AL_OUT:?AL_OUT fehlt}"; : "${AL_TARGET:?AL_TARGET fehlt}"; : "${AL_SCOPE:?AL_SCOPE fehlt}"
+RECON="$AL_OUT/recon"; mkdir -p "$RECON"
+OUT_TSV="$RECON/endpoints.tsv"; : > "$OUT_TSV"
+
+base_host="$(al_host_of "$AL_TARGET")"
+scheme="${AL_TARGET%%://*}"
+
+emit() {  # METHOD URL  -> Zeile mit extrahierten Query-Param-Namen
+  local m="$1" u="$2" params=""
+  case "$u" in *\?*) params="$(printf '%s' "${u#*\?}" | tr '&' '\n' | sed -E 's/=.*//' | paste -sd, -)";; esac
+  printf '%s\t%s\t%s\n' "$m" "$u" "$params" >> "$OUT_TSV"
+}
+
+# (a) Seed-Datei
+if [ -n "${AL_SEED:-}" ] && [ -f "$AL_SEED" ]; then
+  al_log "recon: lese Seed $AL_SEED"
+  while IFS= read -r line; do
+    line="${line%%#*}"; line="$(printf '%s' "$line" | sed -E 's/^\s+//; s/\s+$//')"
+    [ -z "$line" ] && continue
+    if printf '%s' "$line" | grep -qE '^[A-Z]+[[:space:]]'; then
+      emit "${line%%[[:space:]]*}" "$(printf '%s' "$line" | sed -E 's/^[A-Z]+[[:space:]]+//')"
+    else
+      emit GET "$line"
+    fi
+  done < "$AL_SEED"
+fi
+
+# (b) Basis-URL + 1-Ebenen-Crawl
+emit GET "$AL_TARGET"
+al_log "recon: hole Basis $AL_TARGET für Link-Extraktion"
+body="$(al_curl GET "$AL_TARGET" || true)"
+# href="..."/action="..." grob extrahieren, relativ zur Basis auflösen, nur in-scope
+printf '%s' "$body" \
+  | grep -oiE '(href|action)="[^"]+"' \
+  | sed -E 's/^[^"]*"//; s/"$//' \
+  | while IFS= read -r ref; do
+      case "$ref" in
+        http://*|https://*) u="$ref";;
+        //*)                u="$scheme:$ref";;
+        /*)                 u="$scheme://$base_host$ref";;
+        ""|\#*|mailto:*|javascript:*|data:*) continue;;
+        *)                  u="$scheme://$base_host/$ref";;
+      esac
+      al_in_scope "$u" && emit GET "$u"
+    done || true
+
+# dedupe
+sort -u "$OUT_TSV" -o "$OUT_TSV"
+al_log "recon: $(wc -l <"$OUT_TSV") Endpunkte -> $OUT_TSV"

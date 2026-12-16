@@ -1,0 +1,43 @@
+#!/bin/bash
+# =============================================================================
+# al-check  –  Schritt 2b: Analyse je Happen (EIN LLM-Aufruf, --no-tools)
+# =============================================================================
+# Das lokale Qwen bewertet NUR die vom Harness gesammelten Belege gegen eine
+# klassenspezifische Mini-Checkliste (prompts/check-<klasse>.txt) und gibt JSON
+# aus. Kein Tool-Loop, kein Netz fürs Modell -> klein & schnell (~1,5-3k Token),
+# exakt das Mode-2-Muster. Wiederaufsetzbar über fortschritt.tsv.
+# =============================================================================
+set -euo pipefail
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
+
+: "${AL_OUT:?}"; HAPPEN="$AL_OUT/happen"; RES="$AL_OUT/ergebnisse"
+PROMPTS="$AL_ROOT/prompts"; PROG="$AL_OUT/fortschritt.tsv"; touch "$PROG"
+MAXCHUNKS="${AL_MAXCHUNKS:-0}"
+shopt -s nullglob
+chunks=("$HAPPEN"/*.txt)
+[ ${#chunks[@]} -gt 0 ] || al_die "keine Happen – erst al-chunks/al-probe"
+
+n=0
+for chunk in "${chunks[@]}"; do
+  id="$(basename "$chunk" .txt)"
+  klasse="${id%%__*}"
+  ans="$RES/$id.answer.jsonl"; evid="$RES/$id.evidence.txt"
+  [ -s "$ans" ] && continue
+  grep -q "^$id	check-fertig" "$PROG" && continue
+  [ -s "$evid" ] || { al_log "check: keine Evidence für $id – erst al-probe"; continue; }
+  sysf="$PROMPTS/check-$klasse.txt"
+  [ -f "$sysf" ] || { al_log "check: kein Prompt $sysf für Klasse $klasse – übersprungen"; continue; }
+  n=$((n+1))
+  if [ "$MAXCHUNKS" -gt 0 ] && [ "$n" -gt "$MAXCHUNKS" ]; then al_log "check: max-chunks $MAXCHUNKS erreicht"; break; fi
+  url="$(sed -n 's/^url=//p' "$chunk")"
+  al_log "  [$n] check $id"
+  usertext="Endpoint under test: $url
+Vulnerability class: $klasse
+Below is the evidence the pipeline captured (raw HTTP requests and responses).
+Judge ONLY this class and output the JSON findings exactly as instructed.
+
+$(cat "$evid")"
+  if al_pi_analyse "$sysf" "$usertext" "$RES/$id.jsonl" "$ans"; then st=check-fertig; else st=check-leer; fi
+  printf '%s\t%s\n' "$id" "$st" >> "$PROG"
+done
+al_log "check: fertig -> $RES/*.answer.jsonl"
