@@ -68,7 +68,9 @@ Gegen das Testlabor (alle 25 Klassen, lokales Modell, Reasoning aus) **vollstän
 Proben-Recall **22/22**, Funde-Recall **25/25**, Geerdetheit **65/65 (0 Halluzinationen)**,
 **F1 = 1.00**. Der Weg dahin über den Self-Improve-Loop (Evaluator `al-improve` + zentrale
 Prompt-/Grounding-/JSON-Fixe): F1 0.81 → 0.89 → 0.98 → 1.00 (siehe `eval/history.tsv` und
-`docs/auswertung/`). Anschließend die **13 geminten Klassen** (aus `mined/web-vulns-extra` +
+`docs/auswertung/`). Zusätzlich gehärtet gegen **False Positives**: `testlab/cleanbox.py`
+(:8082) bietet zu jeder Klasse einen korrekt verteidigten Gegen-Endpunkt (`testlab/seed-clean.txt`);
+ein Lauf dagegen liefert **0 Funde** → Präzision 100 %. Anschließend die **13 geminten Klassen** (aus `mined/web-vulns-extra` +
 `mined/web-vulns-extra2`) in `main` gemergt und einzeln auf grün gebracht → **38 Klassen**.
 
 ## Herkunft / Lizenz

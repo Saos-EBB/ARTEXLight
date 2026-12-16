@@ -116,6 +116,26 @@ kurzzeitig 85–88°C. Gegenmaßnahmen: `llama-server` als **CPU-gedeckelter Use
 allem ein **gedrosseltes eigenes Kommando-Tempo**. Nach Einführung der Deckelung + Drosselung
 blieb die Dauerlast klar im grünen Bereich.
 
+## Eval-Härtung: Präzision gegen saubere Endpunkte (dynamic Workflow)
+Bisher maß die Eval nur **Recall** (werden geplante Lücken gefunden). Zum Härten kam die
+**Präzision** dazu: für jede der 38 Klassen ein *korrekt verteidigter* Gegen-Endpunkt, der
+oberflächlich wie die verwundbare Variante aussieht — jeder Fund dort wäre ein **False Positive**.
+- **Design per dynamic Workflow** (`harden-eval-clean-endpoints`): 4 Design- + 4 Verify-Agenten
+  (sonnet, parallel), die aus `lib/classes*.sh`/`prompts/` die echten Probes lasen und je Klasse
+  einen sauberen Endpunkt entwarfen + adversarial prüften (genuin sicher? trifft die Probe ihn?).
+  Die Verifier korrigierten u.a. Pfade (damit `applies_<slug>` matcht), fingen eine Stripe-artige
+  `pk_`-Fundgrube (secrets-in-js) und ein HS256-Token (jwt-weak) ab und deckten auf, dass drei
+  Probes **absolute Root-Pfade** abfragen (exposed-files `/.env`, verbose-errors `/crash`,
+  debug-endpoints `/actuator/env`).
+- **Umsetzung:** eigener sauberer Origin `testlab/cleanbox.py` (:8082, nur 127.0.0.1) mit allen
+  38 Clean-Endpunkten (dynamisch verteidigt: HTML-Escaping, Whitelists, Auth-Pflicht, sichere
+  Header, parametrisierte Queries, DTD/Operator-Abwehr …) und 404 für **jeden** Root-Debug/Dotfile-
+  Pfad — das löst das Problem der host-globalen Probes sauber. Seeds: `testlab/seed-clean.txt`.
+- **Messung:** deterministischer Lauf (Backend `pi`) über alle 264 (Endpunkt×Klasse)-Chunks → 0 FP;
+  dann LLM-Lauf (Nimble, gedrosselt) über die 38 **Primär-Chunks** (sauberer Endpunkt × zugehörige
+  Klasse) → **38/38 `keine_befunde`, 0 False Positives**.
+- **Ergebnis:** Recall F1 **1.00** (geplante Lücken) + Präzision **100 %** (0 FP) auf dem Labor.
+
 ## Lizenz / Sicherheit
 Konzepte aus ARTEX (AGPL-3.0) nur in eigenen Worten destilliert, kein Code 1:1. vulnbox nur
 127.0.0.1. Scope-Allowlist Pflicht für jeden Lauf. Repo privat (Saos-EBB/ARTEXLight).

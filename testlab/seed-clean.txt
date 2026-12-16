@@ -1,0 +1,44 @@
+# ARTEXLight – Clean-Seeds für den sauberen Gegen-Origin (testlab/cleanbox.py, :8082)
+# Zweck: Präzisions-/False-Positive-Messung. Jeder dieser Endpunkte ist korrekt
+# verteidigt -> die Pipeline MUSS hier keine_befunde liefern. Jeder Fund = FP.
+# Pfade so gewählt, dass applies_<slug> matcht; Query-Params gesetzt, wo die Probe
+# sie braucht. Start: python3 testlab/cleanbox.py 8082
+# Lauf:  AL_TARGET=http://127.0.0.1:8082 AL_SEED=testlab/seed-clean.txt ... bin/artexlight
+GET http://127.0.0.1:8082/
+GET http://127.0.0.1:8082/clean/api/cors
+GET http://127.0.0.1:8082/clean/sec-headers/dashboard
+GET http://127.0.0.1:8082/clean/files/
+GET http://127.0.0.1:8082/clean/open-redirect?url=/x
+GET http://127.0.0.1:8082/clean/reflected-xss?q=x
+GET http://127.0.0.1:8082/clean/sqli-error?id=1
+GET http://127.0.0.1:8082/clean/path-traversal?file=report.pdf
+GET http://127.0.0.1:8082/clean/command-injection?host=localhost
+GET http://127.0.0.1:8082/clean/host-header/reset
+GET http://127.0.0.1:8082/clean/secrets-in-js.js
+GET http://127.0.0.1:8082/clean/missing-sri/dashboard
+GET http://127.0.0.1:8082/clean/mixed-content/dashboard
+GET http://127.0.0.1:8082/clean/verbose-errors?q=x
+GET http://127.0.0.1:8082/clean/graphql-introspection?query=x
+GET http://127.0.0.1:8082/clean/auth-missing/admin
+GET http://127.0.0.1:8082/clean/idor?id=1
+GET http://127.0.0.1:8082/clean/api-pii-leak?id=1
+GET http://127.0.0.1:8082/api/clean/cache-sensitive
+GET http://127.0.0.1:8082/clean/account-clickjacking
+GET http://127.0.0.1:8082/clean/ssti?name=x
+GET http://127.0.0.1:8082/clean/crlf-injection?lang=de
+GET http://127.0.0.1:8082/clean/nosql-injection?user=x
+GET http://127.0.0.1:8082/clean/api/token
+GET http://127.0.0.1:8082/clean/profile
+GET http://127.0.0.1:8082/clean/ssrf?url=/x
+GET http://127.0.0.1:8082/clean/ldap-search?user=x
+GET http://127.0.0.1:8082/clean/csv-export.csv?name=x
+GET http://127.0.0.1:8082/clean/settings
+GET http://127.0.0.1:8082/clean/api-data?api_key=x
+POST http://127.0.0.1:8082/clean/cookie-flags
+POST http://127.0.0.1:8082/clean/csrf
+POST http://127.0.0.1:8082/clean/rate-limit
+POST http://127.0.0.1:8082/clean/mass-assignment
+POST http://127.0.0.1:8082/clean/settings
+POST http://127.0.0.1:8082/clean/xxe
+POST http://127.0.0.1:8082/clean/graphql-introspection
+POST http://127.0.0.1:8082/clean/nosql-injection
