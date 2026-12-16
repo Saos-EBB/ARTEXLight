@@ -1,0 +1,67 @@
+{
+  "ts": 1797395163,
+  "label": "baseline-full",
+  "probe": {
+    "ok": 22,
+    "total": 22,
+    "recall": 1.0,
+    "miss": []
+  },
+  "findings": {
+    "have": true,
+    "gt_total": 25,
+    "hit": 18,
+    "total_funde": 59,
+    "halluziniert": 4,
+    "bonus_grounded": 33,
+    "recall": 0.72,
+    "precision": 0.932,
+    "f1": 0.812,
+    "missed": [
+      "api-pii-leak@/api/users",
+      "csrf@/account/email",
+      "dir-listing@/files/",
+      "exposed-files@/",
+      "host-header@/reset",
+      "idor@/api/order",
+      "open-redirect@/go"
+    ],
+    "halluz_list": [
+      "http-methods@/files/",
+      "csrf@/account/email",
+      "dir-listing@/files/",
+      "csrf@/login"
+    ],
+    "extra_list": [
+      "api-pii-leak@/api/order",
+      "auth-missing@/.git/config",
+      "auth-missing@/account",
+      "cache-sensitive@/admin",
+      "cache-sensitive@/api/order",
+      "cache-sensitive@/api/users",
+      "clickjacking@/",
+      "clickjacking@/account/email",
+      "clickjacking@/admin",
+      "clickjacking@/dashboard",
+      "clickjacking@/files/",
+      "clickjacking@/login",
+      "host-header@/token",
+      "info-leak@/files/",
+      "open-redirect@/pwn",
+      "rate-limit@/account/email",
+      "rate-limit@/reset",
+      "reflected-xss@/api/order",
+      "reflected-xss@/download",
+      "reflected-xss@/go",
+      "reflected-xss@/item",
+      "reflected-xss@/ping",
+      "sec-headers@/account",
+      "sec-headers@/account/email",
+      "sec-headers@/admin",
+      "sec-headers@/api/profile",
+      "sec-headers@/dashboard",
+      "sec-headers@/files/",
+      "sec-headers@/login"
+    ]
+  }
+}

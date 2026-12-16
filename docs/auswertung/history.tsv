@@ -1,0 +1,6 @@
+ts	label	probe_ok	probe_tot	find_recall	find_prec	find_f1	fp	missed
+1797387949	det-only	22	22	0.000	0.000	0.000	0	25
+1797388811	slice6	22	22	0.040	0.500	0.074	1	24
+1797388976	slice6-fix	22	22	0.000	0.500	0.000	1	25
+1797389034	slice6-norm	22	22	0.040	1.000	0.077	0	24
+1797395163	baseline-full	22	22	0.720	0.932	0.812	4	7

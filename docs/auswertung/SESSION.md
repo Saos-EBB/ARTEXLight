@@ -47,8 +47,16 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
 - **Fixe unterwegs**: al-probe gegen Einzel-Probe-Fehler abgehärtet (ein curl-Fehler brach vorher
   den ganzen Lauf ab); XSS-Canary URL-kodiert; robuste JSON-Extraktion (`al_extract_json`);
   Groundedness alphanumerisch (Modell liefert `beweis` manchmal als Array).
-- **Baseline-Lauf (alle 95 Happen, LLM)**: _läuft — Ergebnis wird hier eingetragen._
-- **Self-Improve-Loop**: _folgt — PASS/FAIL je Klasse + Optimizer-Runden._
+- **Baseline-Lauf (alle 95 Happen, LLM, Reasoning aus)**: 59 Funde, 0 unparsbar.
+  **Funde-Recall 18/25 (72%)**, **Geerdet 55/59 (93%)**, 4 halluziniert, **F1 0.81**,
+  33 grounded Bonus-Funde außerhalb der GT-Primärliste. Verpasste Primär-Lücken (7):
+  api-pii-leak@/api/users, csrf@/account/email, dir-listing@/files/, exposed-files@/,
+  host-header@/reset, idor@/api/order, open-redirect@/go.
+- **Thermik**: acpitz stieg am Baseline-Ende kurz auf 85°C; Thermo-Wächter stoppte
+  `llama-server` automatisch (SIGSTOP), Temp fiel sofort. Danach auf 8 Threads reduziert
+  und Schwelle auf STOP 78/CONT 68 (Polling 8s) gesenkt → bleibt klar unter 85°C.
+- **Self-Improve-Loop**: Diagnose der 7+ Problem-Klassen mit `al-improve` (Grund je Klasse),
+  dann Optimizer-Subagents schärfen die Prompts, Re-Messung behält/verwirft. _läuft._
 
 ## Subagents
 - **Doku-Sub** (sonnet): 25 Klassen-Docs + Index in `docs/classes/`. ✓
