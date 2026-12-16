@@ -255,7 +255,7 @@
     },
     {
       "klasse": "debug-endpoints",
-      "pfad": "/actuator/env",
+      "pfad": "/",
       "schwere": "hoch",
       "probe_gradable": true,
       "signatur": "propertySources"
