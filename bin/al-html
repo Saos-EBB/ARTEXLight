@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# =============================================================================
+# al-html  –  rendert die Session-Auswertung als EINE eigenständige HTML-Seite
+# =============================================================================
+#   bin/al-html [--run <AL_OUT>] [--session docs/auswertung/SESSION.md]
+#               [--gt testlab/ground-truth.json] [--hist eval/history.tsv]
+#               [--out docs/auswertung/auswertung.html] [--title "..."]
+# Keine externen Libs. Dunkles Theme, Stat-Kacheln, Metrik- und Klassen-Tabelle,
+# Lauf-Historie, plus die Prosa aus SESSION.md (minimal Markdown->HTML).
+# =============================================================================
+import sys, os, json, re, html, time, pathlib, argparse
+
+def md2html(md):
+    out=[]; in_ul=False; in_code=False
+    def inline(s):
+        s=html.escape(s)
+        s=re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
+        s=re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
+        s=re.sub(r'\[([^\]]+)\]\((https?://[^)]+)\)', r'<a href="\2">\1</a>', s)
+        return s
+    for line in md.splitlines():
+        if line.strip().startswith('```'):
+            in_code=not in_code; out.append('<pre>' if in_code else '</pre>'); continue
+        if in_code: out.append(html.escape(line)); continue
+        if re.match(r'^\s*[-*] ', line):
+            if not in_ul: out.append('<ul>'); in_ul=True
+            out.append('<li>'+inline(re.sub(r'^\s*[-*] ','',line))+'</li>'); continue
+        if in_ul: out.append('</ul>'); in_ul=False
+        if line.startswith('### '): out.append('<h3>'+inline(line[4:])+'</h3>')
+        elif line.startswith('## '): out.append('<h2>'+inline(line[3:])+'</h2>')
+        elif line.startswith('# '):  out.append('<h1>'+inline(line[2:])+'</h1>')
+        elif line.strip()=='---':    out.append('<hr>')
+        elif line.strip()=='':       out.append('')
+        else: out.append('<p>'+inline(line)+'</p>')
+    if in_ul: out.append('</ul>')
+    return '\n'.join(out)
+
+def path_of(u):
+    u=re.sub(r'^[a-z]+://[^/]+','',u or ''); return (u.split('?',1)[0]) or '/'
+
+ap=argparse.ArgumentParser()
+ap.add_argument('--run'); ap.add_argument('--session'); ap.add_argument('--gt')
+ap.add_argument('--hist'); ap.add_argument('--out'); ap.add_argument('--title')
+a=ap.parse_args()
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+SESS=pathlib.Path(a.session or ROOT/'docs/auswertung/SESSION.md')
+GT=pathlib.Path(a.gt or ROOT/'testlab/ground-truth.json')
+HIST=pathlib.Path(a.hist or ROOT/'eval/history.tsv')
+OUT=pathlib.Path(a.out or ROOT/'docs/auswertung/auswertung.html')
+TITLE=a.title or 'ARTEXLight — Session-Auswertung'
+
+gt=json.load(open(GT))['planted'] if GT.exists() else []
+metrics={}; funde=[]
+if a.run:
+    rp=pathlib.Path(a.run)
+    if (rp/'eval-metrics.json').exists(): metrics=json.load(open(rp/'eval-metrics.json'))
+    if (rp/'findings.json').exists(): funde=json.load(open(rp/'findings.json')).get('funde',[])
+
+# Funde je (klasse,pfad)
+byc={}
+for o in funde:
+    byc.setdefault((o.get('klasse'),path_of(o.get('ziel'))),[]).append(o)
+
+def tile(label,val,sub=''):
+    return f'<div class="tile"><div class="v">{val}</div><div class="l">{html.escape(label)}</div><div class="s">{html.escape(sub)}</div></div>'
+
+tiles=[]
+tiles.append(tile('Vuln-Klassen', str(len(gt)) or '—', 'auf main'))
+pr=metrics.get('probe',{}); fi=metrics.get('findings',{})
+if pr: tiles.append(tile('Proben-Recall', f"{pr.get('ok','?')}/{pr.get('total','?')}", 'Signatur erfasst'))
+if fi:
+    tiles.append(tile('Funde-Recall', f"{int(round(fi.get('recall',0)*100))}%", f"{fi.get('hit','?')}/{fi.get('gt_total','?')} Primär-Lücken"))
+    tiles.append(tile('Geerdet', f"{int(round(fi.get('precision',0)*100))}%", f"halluziniert: {fi.get('halluziniert','?')}"))
+    tiles.append(tile('F1', f"{fi.get('f1','—')}", 'Recall × Geerdetheit'))
+    tiles.append(tile('Bonus-Funde', str(fi.get('bonus_grounded','—')), 'grounded, außerhalb GT'))
+
+# Klassen-Tabelle
+rows=[]
+for g in gt:
+    key=(g['klasse'],g['pfad']); found=byc.get(key,[])
+    grounded=[o for o in found if o.get('verdacht_flag','')!='beweis_nicht_in_evidence' and o.get('verify')!='widerlegt']
+    if grounded: status='<span class="ok">gefunden</span>'
+    elif found: status='<span class="warn">nur halluziniert</span>'
+    elif metrics: status='<span class="miss">verpasst</span>'
+    else: status='<span class="dim">—</span>'
+    sev=grounded[0].get('schwere') if grounded else (found[0].get('schwere') if found else g.get('schwere',''))
+    rows.append(f"<tr><td><code>{html.escape(g['klasse'])}</code></td><td>{html.escape(g.get('schwere',''))}</td>"
+                f"<td><code>{html.escape(g['pfad'])}</code></td><td>{status}</td><td>{html.escape(str(sev or ''))}</td></tr>")
+klassen_tab=('<table><thead><tr><th>Klasse</th><th>Schwere</th><th>vulnbox-Pfad</th>'
+             '<th>Ergebnis</th><th>Modell-Schwere</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>') if gt else ''
+
+# Historie
+hist_tab=''
+if HIST.exists():
+    lines=[l.rstrip('\n').split('\t') for l in open(HIST) if l.strip()]
+    if len(lines)>1:
+        head=lines[0]; body=lines[1:][-15:]
+        th=''.join(f'<th>{html.escape(h)}</th>' for h in head)
+        tb=''.join('<tr>'+''.join(f'<td>{html.escape(c)}</td>' for c in r)+'</tr>' for r in body)
+        hist_tab=f'<table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table>'
+
+sess_html=md2html(open(SESS,encoding='utf-8').read()) if SESS.exists() else '<p>(keine SESSION.md)</p>'
+gen=time.strftime('%Y-%m-%d %H:%M')
+
+doc=f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(TITLE)}</title><style>
+:root{{--bg:#14121a;--card:#1e1b26;--line:#322c3f;--tx:#e9e6f0;--dim:#9a90ad;--acc:#b98cff;--ok:#5ad19a;--warn:#f0c674;--miss:#ff6b7a}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}}
+.wrap{{max-width:980px;margin:0 auto;padding:32px 20px 80px}}
+h1{{font-size:28px;margin:.2em 0}}h2{{margin-top:1.6em;border-bottom:1px solid var(--line);padding-bottom:.3em;color:#fff}}
+h3{{color:var(--acc);margin-top:1.3em}}a{{color:var(--acc)}}code{{background:#2a2633;padding:.1em .4em;border-radius:4px;font-size:.9em}}
+pre{{background:#100e15;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px}}
+.badge{{display:inline-block;background:var(--acc);color:#14121a;font-weight:700;border-radius:999px;padding:.15em .8em;font-size:13px}}
+.tiles{{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}}
+.tile{{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}}
+.tile .v{{font-size:26px;font-weight:800;color:#fff}}.tile .l{{font-size:13px;color:var(--tx)}}.tile .s{{font-size:12px;color:var(--dim)}}
+table{{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}}
+th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}}th{{color:var(--dim);font-weight:600}}
+tbody tr:hover{{background:#241f2e}}.ok{{color:var(--ok);font-weight:600}}.warn{{color:var(--warn)}}.miss{{color:var(--miss)}}.dim{{color:var(--dim)}}
+.foot{{color:var(--dim);font-size:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}}
+</style></head><body><div class="wrap">
+<span class="badge">ARTEXLight</span>
+<h1>{html.escape(TITLE)}</h1>
+<p class="dim">Lauf: {html.escape(metrics.get('label','—'))} · generiert {gen}</p>
+<div class="tiles">{''.join(tiles)}</div>
+<h2>Klassen-Ergebnis (gegen Testlabor)</h2>
+{klassen_tab or '<p class="dim">Noch kein bewerteter Lauf.</p>'}
+<h2>Lauf-Historie</h2>
+{hist_tab or '<p class="dim">Noch keine Historie.</p>'}
+<h2>Bericht</h2>
+{sess_html}
+<div class="foot">ARTEXLight · privat · lokales LLM · nur Ziele in der Scope-Allowlist. vulnbox = Testlabor (127.0.0.1).</div>
+</div></body></html>"""
+OUT.parent.mkdir(parents=True,exist_ok=True)
+OUT.write_text(doc,encoding='utf-8')
+print(f"HTML -> {OUT}  ({len(doc)} bytes)")
