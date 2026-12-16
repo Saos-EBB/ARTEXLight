@@ -61,9 +61,12 @@ AL_OUT=/tmp/lauf bin/al-eval --label probelauf     # Recall / Geerdetheit / F1
 Optimizer-Loop). Historie in `eval/history.tsv`.
 
 ## Status
-Deterministischer Kern (recon/chunks/probe/report/eval) getestet: **22/22 gepflanzte
-Proben-Signaturen erfasst**. LLM-Kette (check/verify) läuft end-to-end gegen ein lokales
-Modell; Prompt-Kalibrierung je Klasse über das Self-Improve-Loop ist fortlaufend.
+Gegen das Testlabor (alle 25 Klassen, lokales Modell, Reasoning aus) **vollständig kalibriert**:
+Proben-Recall **22/22**, Funde-Recall **25/25**, Geerdetheit **65/65 (0 Halluzinationen)**,
+**F1 = 1.00**. Der Weg dahin über den Self-Improve-Loop (Evaluator `al-improve` + zentrale
+Prompt-/Grounding-/JSON-Fixe): F1 0.81 → 0.89 → 0.98 → 1.00 (siehe `eval/history.tsv` und
+`docs/auswertung/`). Weitere 6 + 7 Klassen liegen auf den Branches `mined/web-vulns-extra`
+und `mined/web-vulns-extra2` (noch nicht gemerged).
 
 ## Herkunft / Lizenz
 Konzept aus einer Analyse von ARTEX (BaaRai/ARTEX, AGPL-3.0) abgeleitet, aber **eigenständig
