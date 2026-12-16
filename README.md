@@ -15,9 +15,10 @@ Referenz-Stil: der Mode-2-Code-Review-Harness (`Qwen-sandbox-setup/mode2/coderev
 ## Kern-Entscheidung: das Modell analysiert nur, es steuert nicht
 Der **Harness** macht alle HTTP-Requests deterministisch (scope-geprüft), das **Modell
 bewertet nur** die gesammelten Request/Response-Belege gegen eine klassenspezifische
-Mini-Checkliste und gibt JSON aus (`pi --no-tools`). Kein Tool-Loop fürs Modell → umgeht
+Mini-Checkliste und gibt JSON aus (ohne Tools). Kein Tool-Loop fürs Modell → umgeht
 das in Mode-1-Tests beobachtete „Qwen rambelt statt Tools zu callen", ist schneller und
-sicherer (jeder Request geht durch das Scope-Gate).
+sicherer (jeder Request geht durch das Scope-Gate). LLM-Backend wählbar: `AL_BACKEND=pi`
+(Sandbox-Router) oder `llm` (OpenAI-kompatibler Endpoint, z.B. host-`llama-server`).
 
 ## Pipeline
 ```
@@ -32,23 +33,37 @@ Jede Stufe ist einzeln aufrufbar und **wiederaufsetzbar** (`fortschritt.tsv`).
 
 ## Aufruf
 ```bash
-# in der Sandbox, gegen eine KOPIE der App im internen Netz:
-bin/artexlight --target http://ziel:3000 --scope scope/allowlist --classes "headers"
+# gegen eine KOPIE der eigenen App (oder das Testlabor), mit allen Klassen:
+bin/artexlight --target http://ziel:3000 --scope scope/allowlist --classes all
 ```
 `--scope` ist **Pflicht** (Sicherheitsnetz). Siehe `scope/allowlist.example`.
 
-## Vuln-Klassen (v0.1)
-- **`headers`** – HTTP-Security-Header + CORS-Fehlkonfiguration. **Voll implementiert**
-  (deterministische Probe + Checkliste `prompts/check-headers.txt`).
-- **`idor`, `injection`** – im Chunk-Indikator vorgesehen, aber **Probe/Prompt noch nicht
-  gebaut** (v0.1 kalibriert bewusst erst EINE Klasse, wie im Plan). Neue Klasse hinzufügen:
-  1) `prompts/check-<klasse>.txt`, 2) `gilt_fuer()` in `bin/al-chunks`, 3) Probe in `bin/al-probe`.
+## Vuln-Klassen (25)
+25 Klassen als modulare Registry in `lib/classes.sh` (je `applies_<slug>()`+`probe_<slug>()`),
+mit Checkliste `prompts/check-<slug>.txt` und Doku `docs/classes/<slug>.md`. Übersicht:
+`docs/classes/README.md`. Die Slugs: cors, sec-headers, cookie-flags, http-methods,
+info-leak, exposed-files, dir-listing, open-redirect, reflected-xss, sqli-error,
+path-traversal, command-injection, host-header, secrets-in-js, missing-sri, mixed-content,
+verbose-errors, graphql-introspection, auth-missing, idor, api-pii-leak, cache-sensitive,
+clickjacking, csrf, rate-limit. **Neue Klasse** = 4 Dinge hinzufügen (siehe `AGENTS.md`).
+
+## Testlabor & Self-Improve
+`testlab/vulnbox.py` ist ein absichtlich verwundbares Ziel (nur 127.0.0.1) mit je einer
+gepflanzten Lücke pro Klasse; `testlab/ground-truth.json` ist die Messwahrheit. So entsteht
+ein messbares Eval:
+```bash
+python3 testlab/vulnbox.py 8081 &                 # Ziel starten
+bin/artexlight --target http://127.0.0.1:8081 --scope scope/testlab \
+               --seed testlab/seed-endpoints.txt --classes all --out /tmp/lauf
+AL_OUT=/tmp/lauf bin/al-eval --label probelauf     # Recall / Geerdetheit / F1
+```
+`bin/al-improve` nutzt dieses Eval, um die Prompts iterativ zu verbessern (Evaluator-
+Optimizer-Loop). Historie in `eval/history.tsv`.
 
 ## Status
-**v0.1 – Gerüst + Klasse `headers` end-to-end.** Logik (recon/chunks/probe/report) ist
-syntaxgeprüft und trocken getestet; die **LLM-Schritte (check/verify) sind noch nicht gegen
-echtes Qwen kalibriert** – das ist der nächste Schritt (an EINEM Endpunkt messen:
-Unparsbar-/Fehlalarmquote, Beweis-Treue, Dauer je Happen), bevor man es auf die ganze App loslässt.
+Deterministischer Kern (recon/chunks/probe/report/eval) getestet: **22/22 gepflanzte
+Proben-Signaturen erfasst**. LLM-Kette (check/verify) läuft end-to-end gegen ein lokales
+Modell; Prompt-Kalibrierung je Klasse über das Self-Improve-Loop ist fortlaufend.
 
 ## Herkunft / Lizenz
 Konzept aus einer Analyse von ARTEX (BaaRai/ARTEX, AGPL-3.0) abgeleitet, aber **eigenständig

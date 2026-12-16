@@ -10,6 +10,36 @@ AL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 al_log()  { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 al_die()  { printf 'FEHLER: %s\n' "$*" >&2; exit 1; }
 
+# ---------------------------------------------------------- al_extract_json
+# Zieht aus einer Modell-Textantwort die JSON-Fund-Zeilen (eine je Zeile).
+# Tolerant: repariert fehlende schließende Klammern / Trailing-Komma, parst
+# strikt (nur echtes JSON kommt durch), dedupliziert. <infile> -> <outfile>.
+al_extract_json() {
+  python3 -I - "$1" "$2" <<'PY'
+import sys,json
+inf,out=sys.argv[1],sys.argv[2]
+txt=open(inf,encoding="utf-8",errors="replace").read()
+def tryparse(s):
+    cands=[s, s.rstrip(","), s+"}", s.rstrip(",")+"}", s+'"}', s+"}}"]
+    ob,cb=s.count("{"),s.count("}")
+    if ob>cb: cands.append(s+("}"*(ob-cb)))
+    for c in cands:
+        try: return json.loads(c)
+        except Exception: pass
+    return None
+seen=set()
+with open(out,"w") as f:
+    for line in txt.splitlines():
+        s=line.strip()
+        if not s.startswith("{"): continue
+        o=tryparse(s)
+        if not isinstance(o,dict): continue
+        c=json.dumps(o,ensure_ascii=False)
+        if c in seen: continue
+        seen.add(c); f.write(c+"\n")
+PY
+}
+
 # ---------------------------------------------------------------- Scope-Gate
 # DAS Sicherheitsnetz (ersetzt ARTEX' Target-Gate). Jeder ausgehende Request
 # MUSS durch al_curl, und al_curl prüft den Host gegen die Allowlist.
@@ -92,8 +122,7 @@ al_pi_analyse() {
           |.message.content|map(select(.type=="text")|.text)|join("\n")' "$log" \
      2>/dev/null > "${log%.jsonl}.answer.txt" || true
   # reine JSON-Zeilen aus dem Text filtern (Prosa/Fences tolerieren)
-  grep -oE '^\s*\{.*\}\s*$' "${log%.jsonl}.answer.txt" 2>/dev/null \
-     | sed -E 's/^\s+//; s/\s+$//' > "$ansout" || true
+  al_extract_json "${log%.jsonl}.answer.txt" "$ansout" 2>/dev/null || true
   [ -s "$ansout" ]
 }
 
@@ -105,20 +134,22 @@ al_pi_analyse() {
 # Nutzung wie al_pi_analyse: <sys_prompt_datei> <user_text> <log> <ansout>
 : "${AL_LLM_URL:=http://127.0.0.1:8099/v1/chat/completions}"
 : "${AL_LLM_MODEL:=local}"
-: "${AL_LLM_MAXTOK:=1200}"
+: "${AL_LLM_MAXTOK:=700}"
 : "${AL_LLM_TEMP:=0.2}"
+: "${AL_LLM_REASONING:=none}"   # none = Reasoning aus (schnell); low/medium/high = an
 al_llm_analyse() {
   local sysf="$1" usertext="$2" log="$3" ansout="$4"
   local sys; sys="$(cat "$sysf")"
   local body; body="$(jq -n --arg sys "$sys" --arg user "$usertext" \
       --arg model "$AL_LLM_MODEL" --argjson maxtok "$AL_LLM_MAXTOK" --argjson temp "$AL_LLM_TEMP" \
-      '{model:$model,max_tokens:$maxtok,temperature:$temp,
+      --arg reff "$AL_LLM_REASONING" \
+      '{model:$model,max_tokens:$maxtok,temperature:$temp,reasoning_effort:$reff,
+        chat_template_kwargs:{enable_thinking:false},
         messages:[{role:"system",content:$sys},{role:"user",content:$user}]}')"
   curl -sS "$AL_LLM_URL" -H 'Content-Type: application/json' \
        --max-time "${AL_LLM_TIMEOUT:-300}" --data "$body" > "$log" 2> "${log%.jsonl}.stderr" || true
   jq -r '.choices[0].message.content // ""' "$log" 2>/dev/null > "${log%.jsonl}.answer.txt" || true
-  grep -oE '\{.*\}' "${log%.jsonl}.answer.txt" 2>/dev/null \
-     | sed -E 's/^\s+//; s/\s+$//' > "$ansout" || true
+  al_extract_json "${log%.jsonl}.answer.txt" "$ansout" 2>/dev/null || true
   [ -s "$ansout" ]
 }
 

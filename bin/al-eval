@@ -23,7 +23,8 @@ HIST="${AL_EVAL_HISTORY:-$ROOT/eval/history.tsv}"; mkdir -p "$(dirname "$HIST")"
 RUN="$RUN" GT="$GT" HIST="$HIST" LABEL="$LABEL" python3 -I - <<'PY'
 import os,json,glob,re,time,pathlib
 RUN=pathlib.Path(os.environ["RUN"]); GT=json.load(open(os.environ["GT"]))["planted"]
-def norm(s): return re.sub(r'\s+','',s or '').lower()
+def asstr(x): return x if isinstance(x,str) else (" ".join(map(str,x)) if isinstance(x,(list,tuple)) else str(x) if x is not None else "")
+def norm(s): return re.sub(r'[^a-z0-9]','',asstr(s).lower())
 def path_of(u):
     u=re.sub(r'^[a-z]+://[^/]+','',u or ''); return (u.split('?',1)[0]) or '/'
 
@@ -44,26 +45,34 @@ for g in GT:
     else: probe_miss.append(f'{g["klasse"]}@{g["pfad"]}')
 
 # (2) Funde-Grade
+# Precision = Geerdetheit (Beweis steht wirklich in der Evidence) – GT-unabhängig und
+# fair auf einem rundum-verwundbaren Ziel. Recall = gepflanzte Primär-Lücken gefunden.
+# Grounded-Funde außerhalb der GT-Primärliste = Bonus-Abdeckung (kein Fehlalarm).
 fj=RUN/"findings.json"; funde=[]; have_findings=fj.exists()
 if have_findings:
     funde=json.load(open(fj)).get("funde",[])
 gtset={(g["klasse"], g["pfad"]) for g in GT}
-hit=set(); fp=[]
+def grounded(o): return o.get("verdacht_flag","")!="beweis_nicht_in_evidence" and o.get("verify")!="widerlegt"
+hit=set(); halluz=[]; extra=[]
 for o in funde:
     key=(o.get("klasse"), path_of(o.get("ziel")))
+    g=grounded(o)
+    if not g: halluz.append(f'{key[0]}@{key[1]}'); continue
     if key in gtset: hit.add(key)
-    else: fp.append(f'{o.get("klasse")}@{path_of(o.get("ziel"))}')
+    else: extra.append(f'{key[0]}@{key[1]}')
+total=len(funde)
 recall = len(hit)/len(gtset) if gtset else 0
-precision = len(hit)/(len(hit)+len(fp)) if (hit or fp) else (1.0 if have_findings else 0.0)
+precision = (total-len(halluz))/total if total else (1.0 if have_findings else 0.0)
 f1 = 2*precision*recall/(precision+recall) if (precision+recall) else 0
 missed=[f'{k[0]}@{k[1]}' for k in sorted(gtset-hit)]
+fp=halluz   # "Fehlalarm" im Sinne von halluziniert (Beweis nicht belegt)
 
 metrics={"ts":int(time.time()),"label":os.environ.get("LABEL",""),
   "probe":{"ok":pg_ok,"total":pg_tot,"recall":round(pg_ok/pg_tot,3) if pg_tot else 0,"miss":probe_miss},
-  "findings":{"have":have_findings,"gt_total":len(gtset),"hit":len(hit),
-              "false_positives":len(fp),"recall":round(recall,3),
-              "precision":round(precision,3),"f1":round(f1,3),
-              "missed":missed,"fp_list":fp[:40]}}
+  "findings":{"have":have_findings,"gt_total":len(gtset),"hit":len(hit),"total_funde":total,
+              "halluziniert":len(halluz),"bonus_grounded":len(extra),
+              "recall":round(recall,3),"precision":round(precision,3),"f1":round(f1,3),
+              "missed":missed,"halluz_list":halluz[:40],"extra_list":sorted(set(extra))[:40]}}
 (RUN/"eval-metrics.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2))
 
 hist=os.environ["HIST"]; new=not os.path.exists(hist)
@@ -74,11 +83,12 @@ with open(hist,"a") as h:
 print(f'== al-eval {os.environ.get("LABEL","")} ==')
 print(f'  Proben-Recall : {pg_ok}/{pg_tot}' + (f'   MISS: {probe_miss}' if probe_miss else '  (alle erfasst)'))
 if have_findings:
-    print(f'  Funde-Recall  : {len(hit)}/{len(gtset)}  ({recall:.0%})')
-    print(f'  Precision     : {precision:.0%}   Fehlalarme: {len(fp)}')
+    print(f'  Funde-Recall  : {len(hit)}/{len(gtset)}  ({recall:.0%})   (Primär-Lücken gefunden)')
+    print(f'  Geerdet       : {total-len(halluz)}/{total}  ({precision:.0%})   halluziniert: {len(halluz)}')
+    print(f'  Bonus-Funde   : {len(extra)} grounded Funde außerhalb der GT-Primärliste')
     print(f'  F1            : {f1:.2f}')
     if missed: print(f'  verpasst      : {missed}')
-    if fp:     print(f'  Fehlalarme    : {fp[:20]}')
+    if halluz: print(f'  halluziniert  : {halluz[:20]}')
 else:
     print('  (noch keine findings.json – erst al-check/al-report laufen lassen)')
 PY

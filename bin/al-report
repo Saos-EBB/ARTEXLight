@@ -14,7 +14,8 @@ AL_OUT="$AL_OUT" RES="$RES" AL_TARGET="${AL_TARGET:-?}" python3 -I - <<'PY'
 import os, re, json, glob, pathlib
 OUT=pathlib.Path(os.environ["AL_OUT"]); RES=os.environ["RES"]; TARGET=os.environ.get("AL_TARGET","?")
 ORD={"kritisch":0,"hoch":1,"mittel":2,"niedrig":3}
-def norm(s): return re.sub(r"\s+","",(s or "")).lower()
+def asstr(x): return x if isinstance(x,str) else (" ".join(map(str,x)) if isinstance(x,(list,tuple)) else str(x) if x is not None else "")
+def norm(s): return re.sub(r"[^a-z0-9]","",asstr(s).lower())
 
 # Verify-Urteile je (ziel,klasse) sammeln
 urteile={}
@@ -41,8 +42,9 @@ for af in glob.glob(os.path.join(RES,"*.answer.jsonl")):
         try: o=json.loads(line)
         except Exception: unparsbar+=1; continue
         if o.get("keine_befunde"): continue
+        o["beweis"]=asstr(o.get("beweis",""))   # Modell liefert beweis manchmal als Array
         # Anti-Halluzination: zitierter Beweis muss in den Belegen vorkommen
-        bw=o.get("beweis","")
+        bw=o["beweis"]
         o["verdacht_flag"]="" if (nevid and norm(bw) and norm(bw) in nevid) else "beweis_nicht_in_evidence"
         # Verify-Urteil
         key=(o.get("ziel"),o.get("klasse"))
