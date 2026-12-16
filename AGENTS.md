@@ -35,12 +35,17 @@ in `lib/classes.sh` listet alle Slugs; `--classes all` nimmt sie. Scaffolder: `t
 `AL_BACKEND=pi` (Sandbox-Router, Default) oder `llm` (OpenAI-Endpoint `AL_LLM_URL`,
 Default host-llama-server `127.0.0.1:8099`). Reasoning-Modelle: `AL_LLM_REASONING=none`
 schaltet Denken ab (schnell; sonst frisst Reasoning das Budget). `al_extract_json`
-repariert fehlende Klammern/Arrays; Groundedness wird alphanumerisch verglichen (robust
-gegen Quote-/Escape-Artefakte des Modells).
+repariert fehlende Klammern/Arrays; Groundedness wird alphanumerisch und
+teilstring-basiert geprüft (`grounded_norm`: ganzer Beweis ODER ein zusammenhängendes
+Stück ≥16 Zeichen in der Evidence) – robust, wenn das Modell Zeilen zusammenzieht
+oder Markup/Ellipsen einstreut.
 
 ## JSON-Schema der Funde (muss `al-report`/`al-verify` passen)
 `{"ziel","klasse","verdacht":true,"schwere","kategorie","beschreibung","angriff","beweis","fix","confidence"}`
-oder Leer-Zeile `{"ziel","klasse","keine_befunde":true}`. `beweis` MUSS wörtlich aus der Evidence stammen.
+oder Leer-Zeile `{"ziel","klasse","keine_befunde":true}`. `ziel` MUSS exakt der getestete
+Endpunkt sein (das „Endpoint under test:"-URL), nicht eine Unter-/Payload-URL aus der
+Evidence. `beweis` MUSS EINE zusammenhängende Zeile wörtlich aus der Evidence sein
+(keine Ellipsen, keine zusammengezogenen Zeilen; rohe Quotes durch einfache ersetzen).
 
 ## Testlabor & Eval (Self-Improve)
 `testlab/vulnbox.py` = absichtlich verwundbares Ziel (nur 127.0.0.1), je eine gepflanzte

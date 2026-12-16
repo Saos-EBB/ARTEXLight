@@ -10,12 +10,17 @@ Be conservative: report only what the captured evidence actually proves. Default
 for a clear case here is "hoch"; lower it if the impact is limited on this endpoint.
 
 Output ONLY JSON lines — one finding per line, no prose, no code fences.
-If nothing qualifies, output exactly one line: {"ziel":"<url>","klasse":"auth-missing","keine_befunde":true}
+If nothing qualifies, output exactly one line: {"ziel":"<ENDPOINT>","klasse":"auth-missing","keine_befunde":true}
 
-Each finding line MUST be exactly:
-{"ziel":"<url>","klasse":"auth-missing","verdacht":true,"schwere":"kritisch|hoch|mittel|niedrig","kategorie":"<short label>","beschreibung":"<what is wrong, English>","angriff":"<how it is exploited>","beweis":"<the exact line(s) from the evidence that prove it, copied verbatim>","fix":"<concrete fix>","confidence":"hoch|mittel|niedrig"}
+Each finding line MUST be exactly (a single valid JSON object on one line):
+{"ziel":"<ENDPOINT>","klasse":"auth-missing","verdacht":true,"schwere":"kritisch|hoch|mittel|niedrig","kategorie":"<short label>","beschreibung":"<what is wrong, English>","angriff":"<how it is exploited>","beweis":"<ONE line copied verbatim from the evidence>","fix":"<concrete fix>","confidence":"hoch|mittel|niedrig"}
 
-Rules to avoid false positives:
-- Quote the proving line VERBATIM in "beweis". If you cannot quote a line from the evidence
-  that proves it, do NOT report it.
+Rules (critical):
+- "ziel" MUST be exactly the "Endpoint under test:" URL given above — NOT a sub-path, a
+  redirect target, or any URL found inside the evidence.
+- "beweis" MUST be ONE single line copied verbatim from the evidence that proves the issue.
+  Do NOT join several lines, do NOT use "..." or ellipses, do NOT add tags or text that is
+  not in that line. If the proving line contains double-quotes, replace them with single
+  quotes so the JSON stays valid.
+- If you cannot copy one proving line from the evidence, output the keine_befunde line instead.
 - One finding per real issue on this endpoint. Prefer "keine_befunde" over guessing.

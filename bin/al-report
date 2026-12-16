@@ -16,6 +16,14 @@ OUT=pathlib.Path(os.environ["AL_OUT"]); RES=os.environ["RES"]; TARGET=os.environ
 ORD={"kritisch":0,"hoch":1,"mittel":2,"niedrig":3}
 def asstr(x): return x if isinstance(x,str) else (" ".join(map(str,x)) if isinstance(x,(list,tuple)) else str(x) if x is not None else "")
 def norm(s): return re.sub(r"[^a-z0-9]","",asstr(s).lower())
+def grounded_norm(nbw, nevid, win=16):
+    # geerdet, wenn der ganze normierte Beweis ODER ein zusammenhaengendes
+    # Teilstueck >= win Zeichen in der Evidence vorkommt (robust, wenn das Modell
+    # mehrere Zeilen zusammenzieht oder Markup/Ellipsen einstreut).
+    if not (nbw and nevid): return False
+    if nbw in nevid: return True
+    if len(nbw) < win: return False
+    return any(nbw[i:i+win] in nevid for i in range(len(nbw)-win+1))
 
 # Verify-Urteile je (ziel,klasse) sammeln
 urteile={}
@@ -45,7 +53,7 @@ for af in glob.glob(os.path.join(RES,"*.answer.jsonl")):
         o["beweis"]=asstr(o.get("beweis",""))   # Modell liefert beweis manchmal als Array
         # Anti-Halluzination: zitierter Beweis muss in den Belegen vorkommen
         bw=o["beweis"]
-        o["verdacht_flag"]="" if (nevid and norm(bw) and norm(bw) in nevid) else "beweis_nicht_in_evidence"
+        o["verdacht_flag"]="" if grounded_norm(norm(bw), nevid) else "beweis_nicht_in_evidence"
         # Verify-Urteil
         key=(o.get("ziel"),o.get("klasse"))
         us=urteile.get(key,[])

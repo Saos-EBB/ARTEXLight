@@ -26,14 +26,19 @@ Be conservative: report only what the captured evidence actually proves. Default
 for a clear case here is "$sev"; lower it if the impact is limited on this endpoint.
 
 Output ONLY JSON lines — one finding per line, no prose, no code fences.
-If nothing qualifies, output exactly one line: {"ziel":"<url>","klasse":"$slug","keine_befunde":true}
+If nothing qualifies, output exactly one line: {"ziel":"<ENDPOINT>","klasse":"$slug","keine_befunde":true}
 
-Each finding line MUST be exactly:
-{"ziel":"<url>","klasse":"$slug","verdacht":true,"schwere":"kritisch|hoch|mittel|niedrig","kategorie":"<short label>","beschreibung":"<what is wrong, English>","angriff":"<how it is exploited>","beweis":"<the exact line(s) from the evidence that prove it, copied verbatim>","fix":"<concrete fix>","confidence":"hoch|mittel|niedrig"}
+Each finding line MUST be exactly (a single valid JSON object on one line):
+{"ziel":"<ENDPOINT>","klasse":"$slug","verdacht":true,"schwere":"kritisch|hoch|mittel|niedrig","kategorie":"<short label>","beschreibung":"<what is wrong, English>","angriff":"<how it is exploited>","beweis":"<ONE line copied verbatim from the evidence>","fix":"<concrete fix>","confidence":"hoch|mittel|niedrig"}
 
-Rules to avoid false positives:
-- Quote the proving line VERBATIM in "beweis". If you cannot quote a line from the evidence
-  that proves it, do NOT report it.
+Rules (critical):
+- "ziel" MUST be exactly the "Endpoint under test:" URL given above — NOT a sub-path, a
+  redirect target, or any URL found inside the evidence.
+- "beweis" MUST be ONE single line copied verbatim from the evidence that proves the issue.
+  Do NOT join several lines, do NOT use "..." or ellipses, do NOT add tags or text that is
+  not in that line. If the proving line contains double-quotes, replace them with single
+  quotes so the JSON stays valid.
+- If you cannot copy one proving line from the evidence, output the keine_befunde line instead.
 - One finding per real issue on this endpoint. Prefer "keine_befunde" over guessing.
 EOF
   echo "geschrieben: $f"
@@ -144,10 +149,13 @@ it returns 200 with sensitive functionality/content (e.g. an admin panel, user m
 instead of redirecting to login or returning 401/403. Quote the proving content line.'
 
 emit idor "insecure direct object reference (BOLA)" hoch \
-'The evidence contains the same endpoint fetched with two different id values (id=1 and id=2)
-with no authentication. Report IDOR if both return another user'"'"'s object data (e.g. an
-owner/email/card that is not the current user'"'"'s) — i.e. object access is not authorized.
-Quote a line showing foreign object data. Identical generic responses are NOT proof.'
+'The evidence shows the same object endpoint fetched with two different numeric ids (id=1 and
+id=2) and NO login/session/cookie/token in either request. Report IDOR when the responses
+return an object with someone personal or sensitive data — an owner name, an email, a full
+card/account number, an address — and the id alone selects whose object you get. You do NOT
+need to know who the caller is: unauthenticated, id-controlled access to personal data IS the
+proof. Quote one line showing that data. Identical generic responses with no personal data are
+NOT proof.'
 
 emit api-pii-leak "excessive data / PII exposure" mittel \
 'Inspect the JSON/body for fields an API should not return to this caller: password hashes,
