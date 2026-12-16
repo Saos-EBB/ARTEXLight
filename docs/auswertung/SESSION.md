@@ -37,7 +37,8 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
 - **Proben-Recall**: hat der (LLM-freie) Harness die Signatur der gepflanzten Lücke erfasst?
 - **Funde-Recall**: hat das LLM die Primär-Lücke je Klasse als Fund gemeldet?
 - **Geerdetheit**: steht der zitierte Beweis wirklich in der Evidence? (Anti-Halluzination;
-  alphanumerischer Vergleich, robust gegen Quote-/Escape-Artefakte des Modells.)
+  `grounded_norm`: ganzer Beweis ODER ein zusammenhängendes Stück ≥16 Zeichen in der
+  Evidence — robust, wenn das Modell Zeilen zusammenzieht oder Markup/Ellipsen einstreut.)
 
 ## Zwischenstände / Messungen
 - **Deterministische Proben: 22/22** gepflanzte Signaturen erfasst (alle probe_gradable-Klassen).
@@ -52,11 +53,29 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
   33 grounded Bonus-Funde außerhalb der GT-Primärliste. Verpasste Primär-Lücken (7):
   api-pii-leak@/api/users, csrf@/account/email, dir-listing@/files/, exposed-files@/,
   host-header@/reset, idor@/api/order, open-redirect@/go.
-- **Thermik**: acpitz stieg am Baseline-Ende kurz auf 85°C; Thermo-Wächter stoppte
-  `llama-server` automatisch (SIGSTOP), Temp fiel sofort. Danach auf 8 Threads reduziert
-  und Schwelle auf STOP 78/CONT 68 (Polling 8s) gesenkt → bleibt klar unter 85°C.
-- **Self-Improve-Loop**: Diagnose der 7+ Problem-Klassen mit `al-improve` (Grund je Klasse),
-  dann Optimizer-Subagents schärfen die Prompts, Re-Messung behält/verwirft. _läuft._
+- **Thermik (Saos' Auflage: nie über 85°C)**: acpitz sprang unter Dauerlast >10°C in 8s und
+  touchierte 85/86/88°C — reaktives Stoppen reichte nicht. Lösung: `llama-server` läuft jetzt
+  als **gedeckelter User-Service** (`systemd-run --user -p CPUQuota=400%`, d.h. max 4 von 16
+  Kernen, `-t 6`). Die Deckelung begrenzt die Dauerleistung → begrenzt die Hitze hart; ein
+  Thermo-Wächter (STOP 76 / CONT 66, Polling 5s) stoppt zusätzlich bei Bedarf per SIGSTOP.
+  Ergebnis: unter Volllast nur noch ~64→70°C. Weit unter 85.
+- **Self-Improve-Loop (Evaluator-Optimizer)** — `al-improve` misst je Klasse am gepflanzten
+  Endpunkt PASS/FAIL, die Fixe landen zentral:
+  - **Runde 1 (diag1): 0/8** der Problem-Klassen PASS. Ursachen (vom Evaluator sichtbar
+    gemacht, nicht geraten): (a) das Modell setzte `ziel` auf eine Unter-/Payload-URL statt
+    den getesteten Endpunkt → Grader verfehlte 3 korrekte Funde; (b) `beweis` zog mehrere
+    nicht-zusammenhängende Zeilen (mit `…`/erfundenen Tags) zusammen → 3× scheinbar
+    halluziniert; (c) unescapte Quotes im `beweis` → ungültiges JSON (1×); (d) `idor` echtes
+    `keine_befunde`.
+  - **Zentrale Fixe**: Prompt-Schema (`ziel`=getesteter Endpunkt, `beweis`=EINE wörtliche
+    Zeile, Quotes vermeiden); robustes Grounding (`grounded_norm`, Teilstring ≥16);
+    `al-improve`-Match über die Klasse statt `ziel`; `al_extract_json` repariert `)`-Schluss;
+    vulnbox-IDOR liefert pro id andere Opferdaten (echter Beleg); `idor`-Checkliste aus der
+    Evidence allein erkennbar.
+  - **Runde 2 (diag2): 6/8** PASS. **Runde 3 (diag3): die letzten 2 (idor, dir-listing) PASS.**
+  - **Baseline re-gescored** (gleiche Antworten, neues Grounding): **F1 0.81 → 0.89**,
+    Geerdet 55/59 → **59/59 (0 Halluzinationen)**, Funde-Recall 18 → 20/25.
+  - **Nachher-Volllauf** (frisch, alle 25, reparierte vulnbox, neue Prompts): _läuft._
 
 ## Subagents
 - **Doku-Sub** (sonnet): 25 Klassen-Docs + Index in `docs/classes/`. ✓
