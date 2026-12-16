@@ -9,7 +9,7 @@
 #
 # Aufruf:
 #   artexlight --target http://ziel:3000 --scope scope/allowlist \
-#              [--classes "headers"] [--seed endpoints.txt] \
+#              [--classes all] [--seed endpoints.txt] \
 #              [--out /work/al/<lauf>] [--max-chunks N] [--no-verify]
 #
 # SICHERHEIT: --scope ist PFLICHT. Jeder Request wird gegen die Allowlist
@@ -20,7 +20,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export AL_ROOT="$ROOT"
 
-TARGET=""; SCOPE=""; CLASSES="headers"; SEED=""; OUT=""; MAXCHUNKS=0; NOVERIFY=0
+TARGET=""; SCOPE=""; CLASSES="all"; SEED=""; OUT=""; MAXCHUNKS=0; NOVERIFY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --target)     TARGET="$2"; shift 2;;
