@@ -16,13 +16,20 @@ al_die()  { printf 'FEHLER: %s\n' "$*" >&2; exit 1; }
 # strikt (nur echtes JSON kommt durch), dedupliziert. <infile> -> <outfile>.
 al_extract_json() {
   python3 -I - "$1" "$2" <<'PY'
-import sys,json
+import sys,json,re
 inf,out=sys.argv[1],sys.argv[2]
 txt=open(inf,encoding="utf-8",errors="replace").read()
 def tryparse(s):
     variants=[s]
     if s.rstrip().endswith(")"):        # Modell schliesst Objekt manchmal mit ) statt }
         variants.append(s.rstrip()[:-1]+"}")
+    # beweis enthaelt oft rohe (unescapte) Quotes aus JSON-Evidence -> ungueltiges JSON.
+    # Festes Schema: beweis steht zwischen "beweis":" und ","fix": -> Wert neu escapen.
+    m=re.search(r'("beweis":")(.*?)(",\s*"fix":)', s, re.S)
+    if m:
+        inner=m.group(2); esc=inner.replace("\\","\\\\").replace('"','\\"')
+        if esc!=inner:
+            variants.append(s[:m.start(2)]+esc+s[m.start(3):])
     for v in variants:
         cands=[v, v.rstrip(","), v+"}", v.rstrip(",")+"}", v+'"}', v+"}}"]
         ob,cb=v.count("{"),v.count("}")
