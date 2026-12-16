@@ -1,0 +1,92 @@
+#!/bin/bash
+# =============================================================================
+# al-improve  –  Self-Improve-Loop (Evaluator-Teil): pro Klasse EIN schneller
+# LLM-Check gegen die gepflanzte Lücke -> PASS/FAIL mit Grund.
+# =============================================================================
+# Teil des Evaluator-Optimizer-Musters (Anthropic "Building effective agents"):
+#  - EXECUTOR : das lokale Modell (al_analyse) bewertet die Evidence der
+#               gepflanzten Lücke gegen prompts/check-<slug>.txt.
+#  - EVALUATOR: dieses Skript gradet deterministisch gegen testlab/ground-truth.json
+#               (grounded Fund der richtigen Klasse am gepflanzten Pfad?).
+#  - OPTIMIZER: für FAIL-Klassen schreibt ein Subagent den Prompt um (außerhalb).
+# Nutzt die Evidence eines bereits geprobten Laufs (AL_FROM), ruft also NICHT neu.
+# Output: eval/improve/<slug>.{ans,eval} + eval/improve/report.tsv
+#   AL_FROM=<probed run>  bin/al-improve  [--classes "cors sqli-error"] [--label X]
+# =============================================================================
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/lib/common.sh"; source "$ROOT/lib/classes.sh"
+GT="$ROOT/testlab/ground-truth.json"
+FROM="${AL_FROM:-}"
+OUT="$ROOT/eval/improve"; mkdir -p "$OUT"
+LABEL="${AL_IMPROVE_LABEL:-$(date +%H%M%S)}"
+CLASSES="${AL_CLASSES:-all}"; [ "$CLASSES" = all ] && CLASSES="$AL_ALL_CLASSES"
+export AL_BACKEND="${AL_BACKEND:-llm}"
+[ -d "$FROM/ergebnisse" ] || al_die "AL_FROM=$FROM hat kein ergebnisse/ (erst einen Lauf proben)"
+
+# GT-Info je Klasse: "pfad<TAB>signatur<TAB>gradable"
+gt_info(){ AL_KL="$1" GT="$GT" python3 -I - <<'PY'
+import os,json
+kl=os.environ["AL_KL"]; gt=json.load(open(os.environ["GT"]))["planted"]
+for g in gt:
+    if g["klasse"]==kl:
+        print("%s\t%s\t%s"%(g["pfad"], g.get("signatur",""), g.get("probe_gradable",False))); break
+PY
+}
+
+# Evidence-Datei zu (klasse,pfad) finden (exakter Pfad-Match)
+find_evid(){ local kl="$1" pfad="$2" f
+  for f in "$FROM"/ergebnisse/${kl}__*.evidence.txt; do
+    [ -e "$f" ] || continue
+    local u; u="$(grep -m1 -oE 'url=\S+' "$f" | sed 's/url=//')"
+    local p="${u#*://}"; p="/${p#*/}"; p="${p%%\?*}"
+    [ "$p" = "$pfad" ] && { echo "$f"; return 0; }
+  done; return 1
+}
+
+# Grade: PASS|NOFIND|HALLUC|WRONGCLASS|LEER
+grade(){ AL_ANS="$1" AL_EVID="$2" AL_KL="$3" AL_PFAD="$4" python3 -I - <<'PY'
+import os,re,json
+def asstr(x): return x if isinstance(x,str) else (" ".join(map(str,x)) if isinstance(x,(list,tuple)) else str(x) if x is not None else "")
+def norm(s): return re.sub(r'[^a-z0-9]','',asstr(s).lower())
+def pth(u):
+    u=re.sub(r'^[a-z]+://[^/]+','',u or ''); return (u.split('?',1)[0]) or '/'
+ans=os.environ["AL_ANS"]; kl=os.environ["AL_KL"]; pfad=os.environ["AL_PFAD"]
+evid=norm(open(os.environ["AL_EVID"],encoding="utf-8",errors="replace").read())
+funde=[];
+try:
+    for line in open(ans,encoding="utf-8",errors="replace"):
+        line=line.strip()
+        if line.startswith("{"):
+            try: funde.append(json.loads(line))
+            except: pass
+except FileNotFoundError: pass
+if not funde: print("LEER"); raise SystemExit
+real=[o for o in funde if not o.get("keine_befunde")]
+if not real: print("NOFIND"); raise SystemExit
+mine=[o for o in real if o.get("klasse")==kl and pth(o.get("ziel"))==pfad]
+if not mine:
+    # richtige Klasse irgendwo? sonst WRONGCLASS
+    print("WRONGCLASS" if any(o.get("klasse")!=kl for o in real) else "NOFIND"); raise SystemExit
+grounded=[o for o in mine if norm(o.get("beweis")) and norm(o.get("beweis")) in evid]
+print("PASS" if grounded else "HALLUC")
+PY
+}
+
+echo "== al-improve ($LABEL)  Backend=$AL_BACKEND  aus $FROM =="
+: > "$OUT/report-$LABEL.tsv"
+pass=0; tot=0
+for kl in $CLASSES; do
+  info="$(gt_info "$kl")"; pfad="$(cut -f1 <<<"$info")"
+  [ -z "$pfad" ] && { echo "  $kl  —  (nicht in GT)"; continue; }
+  evf="$(find_evid "$kl" "$pfad")" || { echo "  $kl  NOEVID ($pfad)"; printf '%s\t%s\t%s\n' "$kl" "NOEVID" "$pfad" >> "$OUT/report-$LABEL.tsv"; continue; }
+  usertext="Endpoint under test: $(grep -m1 -oE 'url=\S+' "$evf" | sed 's/url=//')
+Vulnerability class: $kl
+$(cat "$evf")"
+  al_analyse "$ROOT/prompts/check-$kl.txt" "$usertext" "$OUT/$kl.jsonl" "$OUT/$kl.ans" || true
+  st="$(grade "$OUT/$kl.ans" "$evf" "$kl" "$pfad")"
+  tot=$((tot+1)); [ "$st" = PASS ] && pass=$((pass+1))
+  printf '%s\t%s\t%s\n' "$kl" "$st" "$pfad" >> "$OUT/report-$LABEL.tsv"
+  printf '  %-22s %s\n' "$kl" "$st"
+done
+echo "== PASS $pass/$tot  ->  $OUT/report-$LABEL.tsv =="
