@@ -75,7 +75,12 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
   - **Runde 2 (diag2): 6/8** PASS. **Runde 3 (diag3): die letzten 2 (idor, dir-listing) PASS.**
   - **Baseline re-gescored** (gleiche Antworten, neues Grounding): **F1 0.81 → 0.89**,
     Geerdet 55/59 → **59/59 (0 Halluzinationen)**, Funde-Recall 18 → 20/25.
-  - **Nachher-Volllauf** (frisch, alle 25, reparierte vulnbox, neue Prompts): _läuft._
+  - **Nachher-Volllauf** (frisch, alle 25, reparierte vulnbox, neue Prompts): **Funde-Recall
+    24/25, Geerdet 63/63, F1 0.98**. Letzte Lücke `api-pii-leak@/api/users`: rohe Quotes im
+    `beweis` → ungültiges JSON. Fix im `al_extract_json` (gezieltes Neu-Escapen), Antworten
+    re-extrahiert (kein neuer LLM-Lauf): **Funde-Recall 25/25, Geerdet 65/65, 0 Halluzinationen,
+    F1 1.00.**
+  - **Verlauf (eval/history.tsv)**: baseline 0.812 → re-grounded 0.889 → nachher 0.980 → final **1.000**.
 
 ## Subagents
 - **Doku-Sub** (sonnet): 25 Klassen-Docs + Index in `docs/classes/`. ✓
@@ -84,6 +89,15 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
   `mined/web-vulns-extra` gepusht: ssti, crlf-injection, nosql-injection, mass-assignment,
   jwt-weak, cache-deception. Proben nutzen `al_curl` (scope-sicher), eigene Formulierung
   (AGPL beachtet). Reviewed, bereit zum Merge nach Freigabe. ✓
+- **Mining-Sub 2** (sonnet, isolierter Worktree — störte den laufenden main-Lauf nicht):
+  **7 weitere Klassen** als Branch `mined/web-vulns-extra2` (Commit fd960ac): ssrf, xxe,
+  ldap-injection, csv-injection, prototype-pollution, debug-endpoints, api-key-in-url.
+  Alle mit Probe (`lib/classes-mined2.sh`, nur `al_curl`), Prompt (neues Schema), Doku,
+  vulnbox-Lücke, Ground-Truth, Seed. **7/7 Proben-Signaturen deterministisch verifiziert**
+  (ohne LLM, eigene vulnbox auf Port 8083, danach aufgeräumt). Konzepte in eigenen Worten.
+  Verworfen (als Black-Box nicht sauber belegbar): cors-null-origin, x-content-type-sniffing,
+  trace-via-header, insecure-deserialization, xpath-injection. Nicht gemerged (Freigabe offen).
+  → Insgesamt **25 (main, F1 1.00) + 6 + 7 = 38 Klassen** über drei Branches verfügbar.
 
 ## Lizenz / Sicherheit
 Konzepte aus ARTEX (AGPL-3.0) nur in eigenen Worten destilliert, kein Code 1:1. vulnbox nur

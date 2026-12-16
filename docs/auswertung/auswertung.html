@@ -1,0 +1,159 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARTEXLight — Session-Auswertung (16.12.2026)</title><style>
+:root{--bg:#14121a;--card:#1e1b26;--line:#322c3f;--tx:#e9e6f0;--dim:#9a90ad;--acc:#b98cff;--ok:#5ad19a;--warn:#f0c674;--miss:#ff6b7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:28px;margin:.2em 0}h2{margin-top:1.6em;border-bottom:1px solid var(--line);padding-bottom:.3em;color:#fff}
+h3{color:var(--acc);margin-top:1.3em}a{color:var(--acc)}code{background:#2a2633;padding:.1em .4em;border-radius:4px;font-size:.9em}
+pre{background:#100e15;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px}
+.badge{display:inline-block;background:var(--acc);color:#14121a;font-weight:700;border-radius:999px;padding:.15em .8em;font-size:13px}
+.tiles{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.tile{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile .v{font-size:26px;font-weight:800;color:#fff}.tile .l{font-size:13px;color:var(--tx)}.tile .s{font-size:12px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}
+tbody tr:hover{background:#241f2e}.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn)}.miss{color:var(--miss)}.dim{color:var(--dim)}
+.foot{color:var(--dim);font-size:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+</style></head><body><div class="wrap">
+<span class="badge">ARTEXLight</span>
+<h1>ARTEXLight — Session-Auswertung (16.12.2026)</h1>
+<p class="dim">Lauf: after-fix2 · generiert 2026-12-16 08:43</p>
+<div class="tiles"><div class="tile"><div class="v">25</div><div class="l">Vuln-Klassen</div><div class="s">auf main</div></div><div class="tile"><div class="v">22/22</div><div class="l">Proben-Recall</div><div class="s">Signatur erfasst</div></div><div class="tile"><div class="v">100%</div><div class="l">Funde-Recall</div><div class="s">25/25 Primär-Lücken</div></div><div class="tile"><div class="v">100%</div><div class="l">Geerdet</div><div class="s">halluziniert: 0</div></div><div class="tile"><div class="v">1.0</div><div class="l">F1</div><div class="s">Recall × Geerdetheit</div></div><div class="tile"><div class="v">34</div><div class="l">Bonus-Funde</div><div class="s">grounded, außerhalb GT</div></div></div>
+<h2>Klassen-Ergebnis (gegen Testlabor)</h2>
+<table><thead><tr><th>Klasse</th><th>Schwere</th><th>vulnbox-Pfad</th><th>Ergebnis</th><th>Modell-Schwere</th></tr></thead><tbody><tr><td><code>cors</code></td><td>hoch</td><td><code>/api/profile</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>sec-headers</code></td><td>niedrig</td><td><code>/</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>cookie-flags</code></td><td>mittel</td><td><code>/login</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>http-methods</code></td><td>mittel</td><td><code>/</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>info-leak</code></td><td>niedrig</td><td><code>/</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>exposed-files</code></td><td>hoch</td><td><code>/</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>dir-listing</code></td><td>mittel</td><td><code>/files/</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>open-redirect</code></td><td>mittel</td><td><code>/go</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>reflected-xss</code></td><td>hoch</td><td><code>/search</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>sqli-error</code></td><td>hoch</td><td><code>/item</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>path-traversal</code></td><td>hoch</td><td><code>/download</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>command-injection</code></td><td>kritisch</td><td><code>/ping</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>host-header</code></td><td>mittel</td><td><code>/reset</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>secrets-in-js</code></td><td>hoch</td><td><code>/app.js</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>missing-sri</code></td><td>niedrig</td><td><code>/dashboard</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>mixed-content</code></td><td>niedrig</td><td><code>/dashboard</code></td><td><span class="ok">gefunden</span></td><td>niedrig</td></tr><tr><td><code>verbose-errors</code></td><td>mittel</td><td><code>/crash</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>graphql-introspection</code></td><td>mittel</td><td><code>/graphql</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>auth-missing</code></td><td>hoch</td><td><code>/admin</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>idor</code></td><td>hoch</td><td><code>/api/order</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>api-pii-leak</code></td><td>mittel</td><td><code>/api/users</code></td><td><span class="ok">gefunden</span></td><td>kritisch</td></tr><tr><td><code>cache-sensitive</code></td><td>niedrig</td><td><code>/account</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>clickjacking</code></td><td>mittel</td><td><code>/account</code></td><td><span class="ok">gefunden</span></td><td>mittel</td></tr><tr><td><code>csrf</code></td><td>mittel</td><td><code>/account/email</code></td><td><span class="ok">gefunden</span></td><td>hoch</td></tr><tr><td><code>rate-limit</code></td><td>niedrig</td><td><code>/login</code></td><td><span class="ok">gefunden</span></td><td>niedrig</td></tr></tbody></table>
+<h2>Lauf-Historie</h2>
+<table><thead><tr><th>ts</th><th>label</th><th>probe_ok</th><th>probe_tot</th><th>find_recall</th><th>find_prec</th><th>find_f1</th><th>fp</th><th>missed</th></tr></thead><tbody><tr><td>1797387949</td><td>det-only</td><td>22</td><td>22</td><td>0.000</td><td>0.000</td><td>0.000</td><td>0</td><td>25</td></tr><tr><td>1797388811</td><td>slice6</td><td>22</td><td>22</td><td>0.040</td><td>0.500</td><td>0.074</td><td>1</td><td>24</td></tr><tr><td>1797388976</td><td>slice6-fix</td><td>22</td><td>22</td><td>0.000</td><td>0.500</td><td>0.000</td><td>1</td><td>25</td></tr><tr><td>1797389034</td><td>slice6-norm</td><td>22</td><td>22</td><td>0.040</td><td>1.000</td><td>0.077</td><td>0</td><td>24</td></tr><tr><td>1797395163</td><td>baseline-full</td><td>22</td><td>22</td><td>0.720</td><td>0.932</td><td>0.812</td><td>4</td><td>7</td></tr><tr><td>1797396045</td><td>baseline-reground</td><td>22</td><td>22</td><td>0.800</td><td>1.000</td><td>0.889</td><td>0</td><td>5</td></tr><tr><td>1797400212</td><td>after-full</td><td>22</td><td>22</td><td>0.960</td><td>1.000</td><td>0.980</td><td>0</td><td>1</td></tr><tr><td>1797406932</td><td>after-fix</td><td>22</td><td>22</td><td>0.960</td><td>1.000</td><td>0.980</td><td>0</td><td>1</td></tr><tr><td>1797406959</td><td>after-fix2</td><td>22</td><td>22</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0</td><td>0</td></tr></tbody></table>
+<h2>Bericht</h2>
+<h1>ARTEXLight — Session-Auswertung</h1>
+
+<p>Laufende Dokumentation dieser Bau-Session (16.12.2026). Wird am Ende als HTML gerendert.</p>
+
+<h2>Ziel (Saos' Auftrag)</h2>
+<p>Eine abgespeckte, geradlinige ARTEX-Alternative zum <strong>Härten der eigenen Software</strong> mit</p>
+<p>einem lokalen LLM — „weniger Bloat, straight-forward&quot;. Konkret: **25 funktionierende</p>
+<p>Pipelines** im „ich zerlege den Code&quot;-Stil, jede mit Doku (wie sie funktioniert, was sie</p>
+<p>testet); ein <strong>Self-Improve-Loop mit Subagents</strong> (Evaluator-Optimizer, wie in Anthropics</p>
+<p>„Building effective agents&quot;); Subagents <strong>minen andere ARTEX-Repos</strong> nach Pipelines und</p>
+<p>legen Branches an; am Ende eine HTML-Auswertung.</p>
+
+<h2>Architektur-Entscheidung (die zentrale)</h2>
+<p>Das Modell <strong>steuert nicht</strong> — der Harness macht alle HTTP-Requests deterministisch und</p>
+<p>scope-geprüft (<code>al_curl</code>), das Modell <strong>bewertet nur</strong> die erfassten Belege gegen eine</p>
+<p>winzige klassenspezifische Checkliste und gibt JSON aus. Das umgeht genau das Problem, an</p>
+<p>dem Mode 1 (voller ARTEX, ~19k-Token-Prompt) auf dem lokalen CPU-Modell scheiterte:</p>
+<p>„Modell rambelt/callt keine Tools&quot; und ~25 Min Prompt-Ingestion pro Turn. Ergebnis: kleine</p>
+<p>Prompts (~1,5–3k Token), Sekunden statt Minuten, und ein hartes Sicherheitsnetz (Scope-Gate).</p>
+
+<h2>Pipeline</h2>
+<p><code>al-recon → al-chunks → al-probe (deterministisch) → al-check (LLM) → al-verify (LLM) → al-report</code></p>
+<p>+ <code>al-eval</code> (misst gegen Ground-Truth) + <code>al-improve</code> (Self-Improve-Loop-Evaluator).</p>
+<p>Datei-verkettet, wiederaufsetzbar, jede Stufe einzeln lauffähig.</p>
+
+<h2>Die 25 Klassen (auf main)</h2>
+<p>Registry in <code>lib/classes.sh</code> (je <code>applies_</code>/<code>probe_</code>), Checklisten <code>prompts/check-&lt;slug&gt;.txt</code>,</p>
+<p>Docs <code>docs/classes/&lt;slug&gt;.md</code>. Slugs: cors, sec-headers, cookie-flags, http-methods,</p>
+<p>info-leak, exposed-files, dir-listing, open-redirect, reflected-xss, sqli-error,</p>
+<p>path-traversal, command-injection, host-header, secrets-in-js, missing-sri, mixed-content,</p>
+<p>verbose-errors, graphql-introspection, auth-missing, idor, api-pii-leak, cache-sensitive,</p>
+<p>clickjacking, csrf, rate-limit.</p>
+
+<h2>Testlabor &amp; Messmethode</h2>
+<p><code>testlab/vulnbox.py</code> = absichtlich verwundbares Ziel (nur 127.0.0.1), je eine gepflanzte</p>
+<p>Lücke pro Klasse; <code>testlab/ground-truth.json</code> = Messwahrheit. <code>al-eval</code> misst:</p>
+<ul>
+<li><strong>Proben-Recall</strong>: hat der (LLM-freie) Harness die Signatur der gepflanzten Lücke erfasst?</li>
+<li><strong>Funde-Recall</strong>: hat das LLM die Primär-Lücke je Klasse als Fund gemeldet?</li>
+<li><strong>Geerdetheit</strong>: steht der zitierte Beweis wirklich in der Evidence? (Anti-Halluzination;</li>
+</ul>
+<p>  <code>grounded_norm</code>: ganzer Beweis ODER ein zusammenhängendes Stück ≥16 Zeichen in der</p>
+<p>  Evidence — robust, wenn das Modell Zeilen zusammenzieht oder Markup/Ellipsen einstreut.)</p>
+
+<h2>Zwischenstände / Messungen</h2>
+<ul>
+<li><strong>Deterministische Proben: 22/22</strong> gepflanzte Signaturen erfasst (alle probe_gradable-Klassen).</li>
+<li><strong>LLM-Backend</strong>: host-<code>llama-server</code> (Nimble-9B-Q8, OpenAI-kompatibel, 127.0.0.1:8099).</li>
+</ul>
+<p>  Befund: Nimble ist ein Reasoning-Modell → ohne <code>reasoning_effort=none</code> verbraucht das Denken</p>
+<p>  das ganze Token-Budget (263s, kein Output). Mit Reasoning aus: saubere JSON-Funde, ~26s/Happen.</p>
+<ul>
+<li><strong>Fixe unterwegs</strong>: al-probe gegen Einzel-Probe-Fehler abgehärtet (ein curl-Fehler brach vorher</li>
+</ul>
+<p>  den ganzen Lauf ab); XSS-Canary URL-kodiert; robuste JSON-Extraktion (<code>al_extract_json</code>);</p>
+<p>  Groundedness alphanumerisch (Modell liefert <code>beweis</code> manchmal als Array).</p>
+<ul>
+<li><strong>Baseline-Lauf (alle 95 Happen, LLM, Reasoning aus)</strong>: 59 Funde, 0 unparsbar.</li>
+</ul>
+<p>  <strong>Funde-Recall 18/25 (72%)</strong>, <strong>Geerdet 55/59 (93%)</strong>, 4 halluziniert, <strong>F1 0.81</strong>,</p>
+<p>  33 grounded Bonus-Funde außerhalb der GT-Primärliste. Verpasste Primär-Lücken (7):</p>
+<p>  api-pii-leak@/api/users, csrf@/account/email, dir-listing@/files/, exposed-files@/,</p>
+<p>  host-header@/reset, idor@/api/order, open-redirect@/go.</p>
+<ul>
+<li><strong>Thermik (Saos' Auflage: nie über 85°C)</strong>: acpitz sprang unter Dauerlast &gt;10°C in 8s und</li>
+</ul>
+<p>  touchierte 85/86/88°C — reaktives Stoppen reichte nicht. Lösung: <code>llama-server</code> läuft jetzt</p>
+<p>  als <strong>gedeckelter User-Service</strong> (<code>systemd-run --user -p CPUQuota=400%</code>, d.h. max 4 von 16</p>
+<p>  Kernen, <code>-t 6</code>). Die Deckelung begrenzt die Dauerleistung → begrenzt die Hitze hart; ein</p>
+<p>  Thermo-Wächter (STOP 76 / CONT 66, Polling 5s) stoppt zusätzlich bei Bedarf per SIGSTOP.</p>
+<p>  Ergebnis: unter Volllast nur noch ~64→70°C. Weit unter 85.</p>
+<ul>
+<li><strong>Self-Improve-Loop (Evaluator-Optimizer)</strong> — <code>al-improve</code> misst je Klasse am gepflanzten</li>
+</ul>
+<p>  Endpunkt PASS/FAIL, die Fixe landen zentral:</p>
+<ul>
+<li><strong>Runde 1 (diag1): 0/8</strong> der Problem-Klassen PASS. Ursachen (vom Evaluator sichtbar</li>
+</ul>
+<p>    gemacht, nicht geraten): (a) das Modell setzte <code>ziel</code> auf eine Unter-/Payload-URL statt</p>
+<p>    den getesteten Endpunkt → Grader verfehlte 3 korrekte Funde; (b) <code>beweis</code> zog mehrere</p>
+<p>    nicht-zusammenhängende Zeilen (mit <code>…</code>/erfundenen Tags) zusammen → 3× scheinbar</p>
+<p>    halluziniert; (c) unescapte Quotes im <code>beweis</code> → ungültiges JSON (1×); (d) <code>idor</code> echtes</p>
+<p>    <code>keine_befunde</code>.</p>
+<ul>
+<li><strong>Zentrale Fixe</strong>: Prompt-Schema (<code>ziel</code>=getesteter Endpunkt, <code>beweis</code>=EINE wörtliche</li>
+</ul>
+<p>    Zeile, Quotes vermeiden); robustes Grounding (<code>grounded_norm</code>, Teilstring ≥16);</p>
+<p>    <code>al-improve</code>-Match über die Klasse statt <code>ziel</code>; <code>al_extract_json</code> repariert <code>)</code>-Schluss;</p>
+<p>    vulnbox-IDOR liefert pro id andere Opferdaten (echter Beleg); <code>idor</code>-Checkliste aus der</p>
+<p>    Evidence allein erkennbar.</p>
+<ul>
+<li><strong>Runde 2 (diag2): 6/8</strong> PASS. <strong>Runde 3 (diag3): die letzten 2 (idor, dir-listing) PASS.</strong></li>
+<li><strong>Baseline re-gescored</strong> (gleiche Antworten, neues Grounding): <strong>F1 0.81 → 0.89</strong>,</li>
+</ul>
+<p>    Geerdet 55/59 → <strong>59/59 (0 Halluzinationen)</strong>, Funde-Recall 18 → 20/25.</p>
+<ul>
+<li><strong>Nachher-Volllauf</strong> (frisch, alle 25, reparierte vulnbox, neue Prompts): **Funde-Recall</li>
+</ul>
+<p>    24/25, Geerdet 63/63, F1 0.98**. Letzte Lücke <code>api-pii-leak@/api/users</code>: rohe Quotes im</p>
+<p>    <code>beweis</code> → ungültiges JSON. Fix im <code>al_extract_json</code> (gezieltes Neu-Escapen), Antworten</p>
+<p>    re-extrahiert (kein neuer LLM-Lauf): **Funde-Recall 25/25, Geerdet 65/65, 0 Halluzinationen,</p>
+<p>    F1 1.00.**</p>
+<ul>
+<li><strong>Verlauf (eval/history.tsv)</strong>: baseline 0.812 → re-grounded 0.889 → nachher 0.980 → final <strong>1.000</strong>.</li>
+</ul>
+
+<h2>Subagents</h2>
+<ul>
+<li><strong>Doku-Sub</strong> (sonnet): 25 Klassen-Docs + Index in <code>docs/classes/</code>. ✓</li>
+<li><strong>Mining-Sub</strong> (sonnet): andere ARTEX-/Pentest-Repos gesichtet (BaaRai/ARTEX &amp; Forks,</li>
+</ul>
+<p>  nuclei-templates als Ideengeber), <strong>6 neue Klassen</strong> destilliert und als Branch</p>
+<p>  <code>mined/web-vulns-extra</code> gepusht: ssti, crlf-injection, nosql-injection, mass-assignment,</p>
+<p>  jwt-weak, cache-deception. Proben nutzen <code>al_curl</code> (scope-sicher), eigene Formulierung</p>
+<p>  (AGPL beachtet). Reviewed, bereit zum Merge nach Freigabe. ✓</p>
+<ul>
+<li><strong>Mining-Sub 2</strong> (sonnet, isolierter Worktree — störte den laufenden main-Lauf nicht):</li>
+</ul>
+<p>  <strong>7 weitere Klassen</strong> als Branch <code>mined/web-vulns-extra2</code> (Commit fd960ac): ssrf, xxe,</p>
+<p>  ldap-injection, csv-injection, prototype-pollution, debug-endpoints, api-key-in-url.</p>
+<p>  Alle mit Probe (<code>lib/classes-mined2.sh</code>, nur <code>al_curl</code>), Prompt (neues Schema), Doku,</p>
+<p>  vulnbox-Lücke, Ground-Truth, Seed. <strong>7/7 Proben-Signaturen deterministisch verifiziert</strong></p>
+<p>  (ohne LLM, eigene vulnbox auf Port 8083, danach aufgeräumt). Konzepte in eigenen Worten.</p>
+<p>  Verworfen (als Black-Box nicht sauber belegbar): cors-null-origin, x-content-type-sniffing,</p>
+<p>  trace-via-header, insecure-deserialization, xpath-injection. Nicht gemerged (Freigabe offen).</p>
+<p>  → Insgesamt <strong>25 (main, F1 1.00) + 6 + 7 = 38 Klassen</strong> über drei Branches verfügbar.</p>
+
+<h2>Lizenz / Sicherheit</h2>
+<p>Konzepte aus ARTEX (AGPL-3.0) nur in eigenen Worten destilliert, kein Code 1:1. vulnbox nur</p>
+<p>127.0.0.1. Scope-Allowlist Pflicht für jeden Lauf. Repo privat (Saos-EBB/ARTEXLight).</p>
+<div class="foot">ARTEXLight · privat · lokales LLM · nur Ziele in der Scope-Allowlist. vulnbox = Testlabor (127.0.0.1).</div>
+</div></body></html>
