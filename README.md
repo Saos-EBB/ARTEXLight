@@ -38,14 +38,17 @@ bin/artexlight --target http://ziel:3000 --scope scope/allowlist --classes all
 ```
 `--scope` ist **Pflicht** (Sicherheitsnetz). Siehe `scope/allowlist.example`.
 
-## Vuln-Klassen (25)
-25 Klassen als modulare Registry in `lib/classes.sh` (je `applies_<slug>()`+`probe_<slug>()`),
+## Vuln-Klassen (38)
+38 Klassen als modulare Registry in `lib/classes.sh` / `lib/classes-mined{,2}.sh`
+(je `applies_<slug>()`+`probe_<slug>()`),
 mit Checkliste `prompts/check-<slug>.txt` und Doku `docs/classes/<slug>.md`. Übersicht:
 `docs/classes/README.md`. Die Slugs: cors, sec-headers, cookie-flags, http-methods,
 info-leak, exposed-files, dir-listing, open-redirect, reflected-xss, sqli-error,
 path-traversal, command-injection, host-header, secrets-in-js, missing-sri, mixed-content,
 verbose-errors, graphql-introspection, auth-missing, idor, api-pii-leak, cache-sensitive,
-clickjacking, csrf, rate-limit. **Neue Klasse** = 4 Dinge hinzufügen (siehe `AGENTS.md`).
+clickjacking, csrf, rate-limit — plus gemint: ssti, crlf-injection, nosql-injection,
+mass-assignment, jwt-weak, cache-deception, ssrf, xxe, ldap-injection, csv-injection,
+prototype-pollution, debug-endpoints, api-key-in-url. **Neue Klasse** = 4 Dinge hinzufügen (siehe `AGENTS.md`).
 
 ## Testlabor & Self-Improve
 `testlab/vulnbox.py` ist ein absichtlich verwundbares Ziel (nur 127.0.0.1) mit je einer
@@ -65,8 +68,8 @@ Gegen das Testlabor (alle 25 Klassen, lokales Modell, Reasoning aus) **vollstän
 Proben-Recall **22/22**, Funde-Recall **25/25**, Geerdetheit **65/65 (0 Halluzinationen)**,
 **F1 = 1.00**. Der Weg dahin über den Self-Improve-Loop (Evaluator `al-improve` + zentrale
 Prompt-/Grounding-/JSON-Fixe): F1 0.81 → 0.89 → 0.98 → 1.00 (siehe `eval/history.tsv` und
-`docs/auswertung/`). Weitere 6 + 7 Klassen liegen auf den Branches `mined/web-vulns-extra`
-und `mined/web-vulns-extra2` (noch nicht gemerged).
+`docs/auswertung/`). Anschließend die **13 geminten Klassen** (aus `mined/web-vulns-extra` +
+`mined/web-vulns-extra2`) in `main` gemergt und einzeln auf grün gebracht → **38 Klassen**.
 
 ## Herkunft / Lizenz
 Konzept aus einer Analyse von ARTEX (BaaRai/ARTEX, AGPL-3.0) abgeleitet, aber **eigenständig

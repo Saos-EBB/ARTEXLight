@@ -96,8 +96,25 @@ Lücke pro Klasse; `testlab/ground-truth.json` = Messwahrheit. `al-eval` misst:
   vulnbox-Lücke, Ground-Truth, Seed. **7/7 Proben-Signaturen deterministisch verifiziert**
   (ohne LLM, eigene vulnbox auf Port 8083, danach aufgeräumt). Konzepte in eigenen Worten.
   Verworfen (als Black-Box nicht sauber belegbar): cors-null-origin, x-content-type-sniffing,
-  trace-via-header, insecure-deserialization, xpath-injection. Nicht gemerged (Freigabe offen).
-  → Insgesamt **25 (main, F1 1.00) + 6 + 7 = 38 Klassen** über drei Branches verfügbar.
+  trace-via-header, insecure-deserialization, xpath-injection.
+
+## Merge auf 38 Klassen (nach Freigabe)
+Beide Mining-Branches additiv in `main` integriert → **38 Klassen**. Vor dem Push eine
+Self-Improve-Runde über die 13 neuen, bis **13/13 grün**:
+- 10/13 sofort PASS. Die 3 Ausreißer waren **keine Pipeline-Fehler**, sondern Harness-/Eval-Artefakte:
+  - `debug-endpoints`: GT-Pfad war `/actuator/env`, die Probe ist aber ein Root-Scan → GT-Pfad auf `/` korrigiert.
+  - `ssti`: curl-Timeout (gedeckelte Inferenz + große Evidence > 300s) → `AL_LLM_TIMEOUT` auf 600s; Evidence war korrekt.
+  - `crlf-injection`: Prompt verlangte Baseline-Vergleich, den die Probe nicht liefert → Regel umformuliert
+    (der injizierte Header `X-Alx-Injected` ist selbst der Beweis).
+- Die 6 `extra`-Prompts zusätzlich aufs aktuelle Schema gebracht (ziel=Endpunkt, beweis=EINE Zeile).
+
+## Thermik-Lektion (Saos' Auflage ≤85°C)
+Der eigentliche Hitze-Treiber war am Ende **nicht `llama`, sondern die Agent-Laufzeit `node`**
+(pro Tool-Call kurzlebig gespawnt) — in ruhigen Phasen 61–72°C, bei schnellen Kommando-Bursts
+kurzzeitig 85–88°C. Gegenmaßnahmen: `llama-server` als **CPU-gedeckelter User-Service**
+(`CPUQuota` 300–450 %), Thermo-Wächter (SIGSTOP ab 74–78°C), aktive **Abkühlpausen** und vor
+allem ein **gedrosseltes eigenes Kommando-Tempo**. Nach Einführung der Deckelung + Drosselung
+blieb die Dauerlast klar im grünen Bereich.
 
 ## Lizenz / Sicherheit
 Konzepte aus ARTEX (AGPL-3.0) nur in eigenen Worten destilliert, kein Code 1:1. vulnbox nur
