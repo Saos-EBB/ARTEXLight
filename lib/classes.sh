@@ -126,3 +126,11 @@ probe_csrf(){ echo "## POST ohne CSRF-Token / fremder Origin"; al_curl POST "$1"
 applies_rate_limit(){ _url "$1" '(login|signin|auth|reset|password|/token|/otp)' || [ "${2:-GET}" = POST ]; }
 probe_rate_limit(){ local i; echo "## 8 schnelle Requests – Status je Antwort:"
   for i in $(seq 8); do al_curl "${2:-GET}" "$1" --data 'x=1' 2>/dev/null | grep -m1 -E '^HTTP/'; done; }
+
+# ------- mined: zusätzliche Klassen (abgegrenzt in eigener Datei) --------------
+source "$(dirname "${BASH_SOURCE[0]}")/classes-mined.sh"
+AL_ALL_CLASSES="$AL_ALL_CLASSES ssti crlf-injection nosql-injection mass-assignment jwt-weak cache-deception"
+
+# ------- mined2: weitere Klassen (eigene Datei) --------------------------------
+source "$(dirname "${BASH_SOURCE[0]}")/classes-mined2.sh"
+AL_ALL_CLASSES="$AL_ALL_CLASSES ssrf xxe ldap-injection csv-injection prototype-pollution debug-endpoints api-key-in-url"

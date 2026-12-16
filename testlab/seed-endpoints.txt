@@ -23,3 +23,17 @@ GET http://127.0.0.1:8081/admin
 GET http://127.0.0.1:8081/account
 POST http://127.0.0.1:8081/login
 POST http://127.0.0.1:8081/account/email
+
+# --- mined-Klassen ---
+GET http://127.0.0.1:8081/greet?name=x
+GET http://127.0.0.1:8081/setlang?lang=de
+GET http://127.0.0.1:8081/api/find?user=x
+POST http://127.0.0.1:8081/api/register
+GET http://127.0.0.1:8081/api/token
+GET http://127.0.0.1:8081/profile
+GET http://127.0.0.1:8081/fetch?url=http://example.com/
+POST http://127.0.0.1:8081/xml/parse
+GET http://127.0.0.1:8081/ldap/search?user=alice
+GET http://127.0.0.1:8081/export.csv?name=alice
+POST http://127.0.0.1:8081/api/settings
+GET http://127.0.0.1:8081/api/data?api_key=sk_live_ALX9demo

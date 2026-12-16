@@ -29,3 +29,19 @@ ARTEXLight prüft eine Webanwendung per Black-Box mit 25 Vuln-Klassen; jede best
 | `clickjacking` | Clickjacking (rahmbare sensible Seite) | mittel | `/account` |
 | `csrf` | Cross-Site-Request-Forgery | mittel | `/account/email` |
 | `rate-limit` | Fehlende Ratenbegrenzung | niedrig | `/login` |
+
+<!-- mined: web-vulns-extra -->
+| `ssti` | Server-Side Template Injection | hoch | `/greet` |
+| `crlf-injection` | CRLF-/Header-Injection | hoch | `/setlang` |
+| `nosql-injection` | NoSQL-Injection | hoch | `/api/find` |
+| `mass-assignment` | Mass Assignment (privilegierte Felder) | hoch | `/api/register` |
+| `jwt-weak` | Schwaches JWT (alg=none) | kritisch | `/api/token` |
+| `cache-deception` | Web Cache Deception | hoch | `/profile` |
+<!-- mined: web-vulns-extra2 -->
+| `ssrf` | Server-Side Request Forgery | hoch | `/fetch` |
+| `xxe` | XML External Entity Injection | hoch | `/xml/parse` |
+| `ldap-injection` | LDAP-Injection | hoch | `/ldap/search` |
+| `csv-injection` | CSV-/Formel-Injection | niedrig | `/export.csv` |
+| `prototype-pollution` | Server-seitige Prototype Pollution | mittel | `/api/settings` |
+| `debug-endpoints` | Offene Debug-/Management-Endpunkte | hoch | `/actuator/env` |
+| `api-key-in-url` | Zugangsdaten im Query-String | mittel | `/api/data` |
