@@ -56,6 +56,10 @@ Lücken gefunden) + Geerdetheit (Beweis steht wirklich in der Evidence = Anti-Ha
 ## Env-Vertrag
 `AL_ROOT, AL_OUT, AL_TARGET, AL_SCOPE, AL_CLASSES, AL_SEED, AL_MAXCHUNKS, AL_NOVERIFY,
 AL_BACKEND, AL_LLM_URL, AL_LLM_MODEL, AL_LLM_REASONING, AL_LLM_MAXTOK, AL_LLM_TEMP`.
+Authentifizierter Crawl (optional): `AL_COOKIE` (Cookie-String od. Jar-Datei) und
+`AL_HEADERS` (Zusatz-Header, einer je Zeile) – `al_curl` hängt sie global an JEDEN
+Request, Werte bleiben aus der Evidence. Treiber: `--cookie`, `--header` (wiederholbar).
+Siehe `docs/auth-crawl.md`.
 
 ## Regeln
 - JSON strikt einzeilig. Prompts klein halten (~1,5–3k Token) – das ist der Sinn.

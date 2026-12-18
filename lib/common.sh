@@ -95,6 +95,16 @@ al_payload_url() {
 # Scope-geprüftes curl. Schreibt Beweis (Request-Zusammenfassung + rohe
 # Response inkl. Header) nach stdout. Niemals direkt curl in den Schritten!
 # Nutzung: al_curl <methode> <url> [curl-extra-args...]
+#
+# Authentifizierter Crawl (optional, global über ALLE Proben hinweg – hier ist
+# der einzige HTTP-Choke-Point, also der richtige Ort dafür):
+#   AL_COOKIE  – Cookie für jeden Request. Roher "k=v; k2=v2"-String ODER Pfad
+#                zu einem curl-Cookie-Jar (aus einem Login). Geht an `curl -b`,
+#                das beides selbst unterscheidet (enthält '=' -> String, sonst Datei).
+#   AL_HEADERS – zusätzliche Header, EINER JE ZEILE (z.B. "Sec-Fetch-Site: same-origin",
+#                nötig für schreibende Routen mit same-origin-Schutz). Jede Zeile -> eigenes `-H`.
+# Die Werte landen NICHT in der Evidence (kein Session-Token in den Lauf-Artefakten);
+# al_curl vermerkt nur, DASS Auth angehängt wurde.
 AL_UA="ARTEXLight/0.1 (local security pipeline)"
 al_curl() {
   local method="$1" url="$2"; shift 2
@@ -103,12 +113,23 @@ al_curl() {
     printf '### SCOPE-BLOCKED %s %s\n' "$method" "$url"
     return 3
   fi
+  local -a auth=()
+  [ -n "${AL_COOKIE:-}" ] && auth+=( -b "$AL_COOKIE" )
+  local nhdr=0 h
+  if [ -n "${AL_HEADERS:-}" ]; then
+    while IFS= read -r h; do
+      [ -n "$h" ] && { auth+=( -H "$h" ); nhdr=$((nhdr+1)); }
+    done <<< "$AL_HEADERS"
+  fi
   printf '### REQUEST %s %s\n' "$method" "$url"
+  [ ${#auth[@]} -gt 0 ] && printf '### AUTH cookie=%s headers=%d (Werte unterdrückt)\n' \
+      "$([ -n "${AL_COOKIE:-}" ] && echo ja || echo nein)" "$nhdr"
   # -i Header+Body, -s still, begrenzte Zeit/Größe, keine Weiterleitung automatisch folgen
   curl -sS -i -X "$method" \
        -A "$AL_UA" \
        --max-time "${AL_CURL_TIMEOUT:-15}" \
        --max-filesize "${AL_CURL_MAXBYTES:-200000}" \
+       "${auth[@]}" \
        "$@" \
        "$url" 2>&1 | head -c "${AL_EVID_MAXBYTES:-24000}"
   printf '\n### END\n'
