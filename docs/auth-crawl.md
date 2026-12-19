@@ -27,7 +27,7 @@ bin/artexlight --target http://127.0.0.1:8790 --scope scope/allow \
 ## Login-Cookie holen
 
 Der Login läuft außerhalb der Pipeline (eigener Request), der Cookie-Jar wird dann
-übergeben. Beispiel gegen eine myWebLib-Instanz:
+übergeben. Beispiel gegen eine Instanz von [myWebLib](https://github.com/Saos-EBB/myWebLib) (mein Web-Baukasten):
 
 ```sh
 curl -s -c owner.cookies -X POST http://127.0.0.1:8790/api/konto/anmelden \

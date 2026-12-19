@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-19 — docs: README EN/DE und MIT-Lizenz
+**Was:** Neues `README.md` (EN) und `README.de.md` aus dem Entwurf, ehrlich zum Stand der 13 neuen Klassen (Proben grün, Modell-Lauf offen). `LICENSE` MIT. In `docs/auth-crawl.md` steht der Link auf myWebLib.
+**Nicht gebaut:** keine Screenshots, keine Badges, keine englischen Klassen-Docs.
+
 ## 2026-12-19 — chore: Default-Backend llm, lokale Agenten-Dateien raus
 **Was:** `AL_BACKEND` fällt ohne Angabe auf `llm` zurück, damit Außenstehende ohne den privaten pi-Agenten starten können. `.claude/` ist aus dem Repo und steht in `.gitignore`.
 **Nicht gebaut:** keine Backend-Config-Datei, keine Auto-Erkennung des Backends.
