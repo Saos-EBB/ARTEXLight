@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-19 — chore(testlab): Seed-Kommentar an neue Klassennamen angepasst
+**Was:** Kommentar in `testlab/seed-endpoints.txt` heißt jetzt „erweiterte Klassen“. Probe-Recall danach weiter 35/35.
+**Nicht gebaut:** `docs/auswertung/` bleibt unverändert, das ist ein Protokoll des damaligen Stands.
+
 ## 2026-12-19 — docs: README EN/DE und MIT-Lizenz
 **Was:** Neues `README.md` (EN) und `README.de.md` aus dem Entwurf, ehrlich zum Stand der 13 neuen Klassen (Proben grün, Modell-Lauf offen). `LICENSE` MIT. In `docs/auth-crawl.md` steht der Link auf myWebLib.
 **Nicht gebaut:** keine Screenshots, keine Badges, keine englischen Klassen-Docs.

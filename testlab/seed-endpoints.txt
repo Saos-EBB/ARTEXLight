@@ -24,7 +24,7 @@ GET http://127.0.0.1:8081/account
 POST http://127.0.0.1:8081/login
 POST http://127.0.0.1:8081/account/email
 
-# --- mined-Klassen ---
+# --- erweiterte Klassen ---
 GET http://127.0.0.1:8081/greet?name=x
 GET http://127.0.0.1:8081/setlang?lang=de
 GET http://127.0.0.1:8081/api/find?user=x
