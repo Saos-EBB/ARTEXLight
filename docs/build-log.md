@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-19 — docs(classes): Doku der 13 erweiterten Klassen
+**Was:** `docs/classes/<slug>.md` für die 13 Klassen im Aufbau von `cors.md`, Index auf 38 Klassen, Herkunfts-Marker entfernt.
+**Nicht gebaut:** keine neue Doku-Struktur, keine englische Fassung der Klassen-Docs.
+
 ## 2026-12-19 — feat(prompts): 13 LLM-Checklisten neu geschrieben
 **Was:** `prompts/check-<slug>.txt` für die 13 erweiterten Klassen, im bestehenden JSON-Schema. Der Fokus-Absatz beschreibt jeweils genau, was die neue Probe liefert und was als Fund zählt.
 **Nicht gebaut:** `mk-prompts.sh` nicht erweitert (einmaliger Scaffolder), kein LLM-Lauf (braucht das Modell, läuft getrennt).

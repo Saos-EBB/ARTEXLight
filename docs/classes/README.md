@@ -1,6 +1,6 @@
 # Vuln-Klassen von ARTEXLight
 
-ARTEXLight prüft eine Webanwendung per Black-Box mit 25 Vuln-Klassen; jede besteht aus einer Probe in `lib/classes.sh`, einer LLM-Checkliste in `prompts/` und einer gepflanzten Lücke im Testlabor. Die Tabelle nennt je Klasse die Default-Schwere und den Pfad der `testlab/vulnbox.py`, an dem die Lücke liegt; Details stehen in der jeweiligen `<slug>.md`.
+ARTEXLight prüft eine Webanwendung per Black-Box mit 38 Vuln-Klassen; jede besteht aus einer Probe in `lib/classes.sh`, einer LLM-Checkliste in `prompts/` und einer gepflanzten Lücke im Testlabor. Die Tabelle nennt je Klasse die Default-Schwere und den Pfad der `testlab/vulnbox.py`, an dem die Lücke liegt; Details stehen in der jeweiligen `<slug>.md`.
 
 | Slug | Titel | Schwere | vulnbox-Pfad |
 |---|---|---|---|
@@ -30,14 +30,12 @@ ARTEXLight prüft eine Webanwendung per Black-Box mit 25 Vuln-Klassen; jede best
 | `csrf` | Cross-Site-Request-Forgery | mittel | `/account/email` |
 | `rate-limit` | Fehlende Ratenbegrenzung | niedrig | `/login` |
 
-<!-- mined: web-vulns-extra -->
 | `ssti` | Server-Side Template Injection | hoch | `/greet` |
 | `crlf-injection` | CRLF-/Header-Injection | hoch | `/setlang` |
 | `nosql-injection` | NoSQL-Injection | hoch | `/api/find` |
 | `mass-assignment` | Mass Assignment (privilegierte Felder) | hoch | `/api/register` |
 | `jwt-weak` | Schwaches JWT (alg=none) | kritisch | `/api/token` |
 | `cache-deception` | Web Cache Deception | hoch | `/profile` |
-<!-- mined: web-vulns-extra2 -->
 | `ssrf` | Server-Side Request Forgery | hoch | `/fetch` |
 | `xxe` | XML External Entity Injection | hoch | `/xml/parse` |
 | `ldap-injection` | LDAP-Injection | hoch | `/ldap/search` |
