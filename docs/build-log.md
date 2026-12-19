@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-19 — chore: Default-Backend llm, lokale Agenten-Dateien raus
+**Was:** `AL_BACKEND` fällt ohne Angabe auf `llm` zurück, damit Außenstehende ohne den privaten pi-Agenten starten können. `.claude/` ist aus dem Repo und steht in `.gitignore`.
+**Nicht gebaut:** keine Backend-Config-Datei, keine Auto-Erkennung des Backends.
+
 ## 2026-12-19 — docs(classes): Doku der 13 erweiterten Klassen
 **Was:** `docs/classes/<slug>.md` für die 13 Klassen im Aufbau von `cors.md`, Index auf 38 Klassen, Herkunfts-Marker entfernt.
 **Nicht gebaut:** keine neue Doku-Struktur, keine englische Fassung der Klassen-Docs.

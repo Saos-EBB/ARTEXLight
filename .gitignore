@@ -18,3 +18,6 @@ __pycache__/
 
 # Eval-Laufdaten (generiert)
 eval/
+
+# lokale Agenten-Zustände (workmode, docmode)
+.claude/

@@ -186,10 +186,10 @@ al_llm_analyse() {
 }
 
 # ------------------------------------------------- al_analyse (Dispatcher)
-# AL_BACKEND=pi (Default, Sandbox) | llm (OpenAI-Endpoint auf dem Host).
+# AL_BACKEND=llm (Default, OpenAI-kompatibler Endpoint) | pi (lokaler pi-Agent in der Sandbox).
 al_analyse() {
-  case "${AL_BACKEND:-pi}" in
-    llm) al_llm_analyse "$@" ;;
-    *)   al_pi_analyse  "$@" ;;
+  case "${AL_BACKEND:-llm}" in
+    pi)  al_pi_analyse  "$@" ;;
+    *)   al_llm_analyse "$@" ;;
   esac
 }

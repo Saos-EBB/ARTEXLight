@@ -32,7 +32,7 @@ Eine Vuln-Klasse = ein Slug + VIER Dinge:
 in `lib/classes.sh` listet alle Slugs; `--classes all` nimmt sie. Scaffolder: `testlab/mk-prompts.sh`.
 
 ## LLM-Backend
-`AL_BACKEND=pi` (Sandbox-Router, Default) oder `llm` (OpenAI-Endpoint `AL_LLM_URL`,
+`AL_BACKEND=llm` (Default, OpenAI-Endpoint `AL_LLM_URL`,
 Default host-llama-server `127.0.0.1:8099`). Reasoning-Modelle: `AL_LLM_REASONING=none`
 schaltet Denken ab (schnell; sonst frisst Reasoning das Budget). `al_extract_json`
 repariert fehlende Klammern/Arrays; Groundedness wird alphanumerisch und
