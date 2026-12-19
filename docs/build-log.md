@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-19 — feat(prompts): 13 LLM-Checklisten neu geschrieben
+**Was:** `prompts/check-<slug>.txt` für die 13 erweiterten Klassen, im bestehenden JSON-Schema. Der Fokus-Absatz beschreibt jeweils genau, was die neue Probe liefert und was als Fund zählt.
+**Nicht gebaut:** `mk-prompts.sh` nicht erweitert (einmaliger Scaffolder), kein LLM-Lauf (braucht das Modell, läuft getrennt).
+
 ## 2026-12-19 — fix(classes): 13 erweiterte Klassen mit eigenen Proben
 **Was:** Die 13 erweiterten Klassen (ssti bis api-key-in-url) haben neue, selbst geschriebene Proben direkt in `lib/classes.sh`. Die alten `classes-mined*.sh` sind weg, der Tree lädt wieder ohne Fehler. Probe-Recall gegen die vulnbox: 35/35.
 **Nicht gebaut:** keine neue Helper-Datei, keine Änderung an den Testlabor-Routen, keine zusätzlichen Payload-Varianten über das hinaus, was die Signatur belegt.
